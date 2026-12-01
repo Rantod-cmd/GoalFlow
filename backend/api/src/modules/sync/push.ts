@@ -1,7 +1,7 @@
 import { completedAtFor, taskRuleErrors } from '@goalflow/domain';
 import { syncMutationSchema, syncTaskFieldsSchema, type SyncMutation } from '@goalflow/schemas';
 import { withUserTransaction, type Db, type DbClient } from '../../platform/db.ts';
-import { AppError, validationFailed } from '../../platform/errors.ts';
+import { AppError, validationFailed, QUOTA_ERROR_CODE } from '../../platform/errors.ts';
 import { resolvePlacement } from '../goals/task-placement.ts';
 import * as tasks from '../goals/task-repository.ts';
 import { addProgressEntry, voidProgressEntry } from '../progress/progress-service.ts';
@@ -110,7 +110,7 @@ async function applyMutation(
 
 function isConstraintError(err: unknown): boolean {
   const code = (err as { code?: string }).code;
-  return typeof code === 'string' && code.startsWith('23');
+  return typeof code === 'string' && (code.startsWith('23') || code === QUOTA_ERROR_CODE);
 }
 
 // Id of a mutation for its result, also when the mutation itself is invalid.

@@ -26,8 +26,8 @@ export type AppDeps = {
   logLevel?: string;
   // Browser origins allowed to call the API directly (the desktop app is app://goalflow).
   corsOrigins?: string[];
-  // True behind a trusted proxy, so request.ip is the client and not the proxy.
-  trustProxy?: boolean;
+  // Trusted proxies in front of the API, so request.ip is the client and not the proxy.
+  trustProxyHops?: number;
 };
 
 // What every route module receives: the app, the database, and the sign-in check.
@@ -42,7 +42,8 @@ export const DEFAULT_CORS_ORIGINS = ['app://goalflow'];
 // Builds the API with all modules. Dependencies are passed in so tests can use test keys and a test DB.
 export async function buildApp(deps: AppDeps) {
   const app = Fastify({
-    trustProxy: deps.trustProxy ?? false,
+    // Trust only the nearest N proxies (hop 0 is the one connected to us).
+    trustProxy: (_address: string, hop: number) => hop < (deps.trustProxyHops ?? 0),
     logger: {
       level: deps.logLevel ?? 'info',
       redact: ['req.headers.authorization', 'req.headers.cookie'],

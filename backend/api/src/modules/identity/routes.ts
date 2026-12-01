@@ -40,12 +40,16 @@ export function identityRoutes({ app, db, auth }: RouteDeps) {
   });
 
   // Everything stored for the user, as one JSON file (also allowed while deletion is pending).
-  app.get('/v1/me/export', { preHandler: auth }, async (request, reply) => {
-    const data = await readAsUser(db, request.userId, (c) => exportUserData(c, request.userId));
-    const day = new Date().toISOString().slice(0, 10);
-    reply.header('content-disposition', `attachment; filename="goalflow-export-${day}.json"`);
-    return data;
-  });
+  app.get(
+    '/v1/me/export',
+    { preHandler: auth, config: { rateLimit: { max: 10, timeWindow: '1 hour' } } },
+    async (request, reply) => {
+      const data = await readAsUser(db, request.userId, (c) => exportUserData(c, request.userId));
+      const day = new Date().toISOString().slice(0, 10);
+      reply.header('content-disposition', `attachment; filename="goalflow-export-${day}.json"`);
+      return data;
+    },
+  );
 
   // Schedules the account for deletion. It is hidden at once and erased after the grace period
   // unless the user cancels (Q5, 2026-12-01).

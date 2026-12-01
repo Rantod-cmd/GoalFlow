@@ -12,8 +12,9 @@ const envSchema = z.object({
   // Server-only Supabase secret key, used only to remove sign-in accounts after deletion.
   // Optional; without it the app data is still erased. Never put it in an app.
   SUPABASE_SECRET_KEY: z.string().optional(),
-  // Set to true behind a trusted proxy (Fly.io) so rate limits use the real client address.
-  TRUST_PROXY: z.enum(['true', 'false']).default('false'),
+  // Number of trusted proxies in front of the API (Fly.io: 1). Only the address added by that
+  // proxy is believed, so a client cannot fake its address with its own X-Forwarded-For header.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Config = {
@@ -24,7 +25,7 @@ export type Config = {
   corsOrigins: string[];
   supabaseUrl: string;
   supabaseSecretKey: string | null;
-  trustProxy: boolean;
+  trustProxyHops: number;
   jwt: { jwksUrl: string; issuer: string; audience: string };
 };
 
@@ -45,7 +46,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     logLevel: e.LOG_LEVEL,
     supabaseUrl,
     supabaseSecretKey: e.SUPABASE_SECRET_KEY || null,
-    trustProxy: e.TRUST_PROXY === 'true',
+    trustProxyHops: e.TRUST_PROXY_HOPS,
     corsOrigins: [
       'app://goalflow',
       ...e.CORS_ORIGINS.split(',')

@@ -112,15 +112,19 @@ published as GitHub Releases and updates itself from there.
 
 ### One-time setup (owner)
 
-1. **Database roles (Supabase SQL editor).** Run once, with a strong password of your own:
+1. **Supabase.**
+   - Run once in the SQL editor, with a strong password of your own:
 
-   ```sql
-   CREATE ROLE goalflow_app NOLOGIN;
-   CREATE ROLE goalflow_api LOGIN PASSWORD '<strong password>' IN ROLE goalflow_app;
-   ```
+     ```sql
+     CREATE ROLE goalflow_app NOLOGIN;
+     CREATE ROLE goalflow_api LOGIN PASSWORD '<strong password>' IN ROLE goalflow_app;
+     ```
 
-   The API connects as `goalflow_api` (row-level security applies). Migrations connect as the
-   Supabase `postgres` user.
+     The API connects as `goalflow_api` (row-level security applies). Migrations connect as the
+     Supabase `postgres` user, from the deploy workflow only.
+   - Project Settings → Data API: turn the Data API **off**. GoalFlow does not use it; migration
+     0012 also removes every grant to `anon` and `authenticated`, as a second line of defence.
+   - Project Settings → JWT Keys: use asymmetric signing keys (see "Supabase" above).
 
 2. **Fly.io app.** Install `flyctl`, then from the repository root:
 
@@ -129,24 +133,38 @@ published as GitHub Releases and updates itself from there.
    fly apps create goalflow-api
    fly secrets set --config backend/fly.toml `
      DATABASE_URL="postgres://goalflow_api.<project-ref>:<password>@<pooler-host>:5432/postgres" `
-     MIGRATION_DATABASE_URL="postgres://postgres.<project-ref>:<db-password>@<pooler-host>:5432/postgres" `
      SUPABASE_URL="https://<project-ref>.supabase.co" `
      SUPABASE_SECRET_KEY="<optional: Supabase secret key, removes sign-ins of erased accounts>"
+   ```
+
+   Use the Supabase **session pooler** connection string (Project Settings → Database). The API
+   never receives the database owner password.
+
+3. **First deploy (by hand).** Run the migrations, then deploy:
+
+   ```powershell
+   $env:MIGRATION_DATABASE_URL = "postgres://postgres.<project-ref>:<db-password>@<pooler-host>:5432/postgres"
+   pnpm --filter @goalflow/api build
+   node backend/api/dist/migrate.mjs
+   Remove-Item Env:MIGRATION_DATABASE_URL
    fly deploy . --config backend/fly.toml --dockerfile backend/Dockerfile
    ```
 
-   Use the Supabase **session pooler** connection strings (Project Settings → Database). The deploy
-   runs pending migrations first (`release_command`); a failed migration stops the deploy.
+4. **Automatic deploys.** In GitHub: Settings → Environments → New environment `production`.
+   Add required reviewers (you), and two environment secrets: `FLY_API_TOKEN`
+   (`fly tokens create deploy --config backend/fly.toml`) and `MIGRATION_DATABASE_URL`. After that,
+   every push to `main` that passes CI waits for your approval, runs the migrations, and deploys
+   (`.github/workflows/deploy-api.yml`). Pull requests and forks never deploy.
 
-3. **Automatic deploys.** Create a deploy token (`fly tokens create deploy --config backend/fly.toml`)
-   and add it as the repository secret `FLY_API_TOKEN`. After that, every push to `main` that passes
-   CI is deployed by `.github/workflows/deploy-api.yml`.
-
-4. **Desktop release settings.** Add repository variables (public values only): `GOALFLOW_API_URL`
+5. **Desktop release settings.** Add repository variables (public values only): `GOALFLOW_API_URL`
    (for example `https://goalflow-api.fly.dev`), `VITE_SUPABASE_URL`,
    `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
-5. **GitHub token scope.** Pushing workflow files needs the `workflow` scope:
+6. **Protect releases.** Settings → Rules → Rulesets: add a tag ruleset for `v*` so only you can
+   create or move version tags, and a branch ruleset for `main` (no force pushes, CI must pass).
+   Installed apps install every new release automatically, so only you must be able to publish one.
+
+7. **GitHub token scope.** Pushing workflow files needs the `workflow` scope:
    `gh auth refresh -h github.com -s workflow`.
 
 ### Releasing a new Windows version
@@ -157,7 +175,9 @@ published as GitHub Releases and updates itself from there.
    Installed apps download it in the background and install it when they are closed.
 
 The installer is not code-signed, so Windows SmartScreen shows a warning on first install
-("More info" → "Run anyway").
+("More info" → "Run anyway"). Without signing, the app trusts any release published in this
+repository, which is why step 6 (protected tags) matters. Signing the installer later also lets
+the updater check the publisher.
 
 ### Data retention
 

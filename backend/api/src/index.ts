@@ -17,7 +17,7 @@ const app = await buildApp({
   verifyToken,
   logLevel: config.logLevel,
   corsOrigins: config.corsOrigins,
-  trustProxy: config.trustProxy,
+  trustProxyHops: config.trustProxyHops,
 });
 
 // Account erasure and data retention, once at start and then every hour.

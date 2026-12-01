@@ -32,7 +32,8 @@ declare const __SUPABASE_URL__: string;
 declare const __OLLAMA_MODEL__: string;
 
 // During development the window shows the Vite dev server instead of the built app.
-const devServerUrl = process.env.GOALFLOW_DEV_SERVER ?? null;
+// Development only: the installed app never loads another page, whatever the environment says.
+const devServerUrl = app.isPackaged ? null : (process.env.GOALFLOW_DEV_SERVER ?? null);
 
 // Keep the app's data in %APPDATA%\GoalFlow (not the npm package name), set before anything uses it.
 app.setPath('userData', join(app.getPath('appData'), 'GoalFlow'));

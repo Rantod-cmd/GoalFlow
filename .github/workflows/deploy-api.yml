@@ -1,7 +1,10 @@
 name: Deploy API
 
-# Deploys the API to Fly.io after CI passes on main. Needs the repository secret FLY_API_TOKEN
-# (fly tokens create deploy). Without it the job only says what is missing.
+# After CI passes on a push to main in this repository, runs database migrations and deploys the
+# API to Fly.io. Secrets live in the protected GitHub environment "production":
+#   FLY_API_TOKEN           fly tokens create deploy --config backend/fly.toml
+#   MIGRATION_DATABASE_URL  database owner connection (only this job sees it, never the API)
+# Without FLY_API_TOKEN the job only says what is missing.
 on:
   workflow_run:
     workflows: [CI]
@@ -9,31 +12,58 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency: deploy-api
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Only CI runs for pushes to this repository's main branch (never pull requests or forks).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - name: Check for the Fly.io token
-        id: token
+          persist-credentials: false
+      - name: Check the deploy settings
+        id: settings
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
         run: |
-          if [ -z "$FLY_API_TOKEN" ]; then
-            echo "FLY_API_TOKEN is not set; skipping the deploy." >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$FLY_API_TOKEN" ] || [ -z "$MIGRATION_DATABASE_URL" ]; then
+            echo "FLY_API_TOKEN or MIGRATION_DATABASE_URL is not set; skipping the deploy." >> "$GITHUB_STEP_SUMMARY"
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.token.outputs.ok == 'true'
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        if: steps.settings.outputs.ok == 'true'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.settings.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Run database migrations
+        if: steps.settings.outputs.ok == 'true'
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts --filter "@goalflow/api..."
+          pnpm --filter @goalflow/api build
+          node backend/api/dist/migrate.mjs
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
+        if: steps.settings.outputs.ok == 'true'
       - name: Deploy
-        if: steps.token.outputs.ok == 'true'
+        if: steps.settings.outputs.ok == 'true'
         run: flyctl deploy . --config backend/fly.toml --dockerfile backend/Dockerfile --remote-only
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

@@ -9,19 +9,23 @@ import * as service from './schedule-service.ts';
 
 export function scheduleRoutes({ app, db, auth }: RouteDeps) {
   // Creates a proposed plan with items, issues, and a diff against the current schedule.
-  app.post('/v1/schedules/generate', { preHandler: auth }, async (request, reply) => {
-    const input = parseInput(scheduleGenerateSchema, request.body);
-    const result = await withUserTransaction(db, request.userId, (c) =>
-      service.generatePlan(
-        c,
-        request.userId,
-        { start: input.range_start, end: input.range_end },
-        input.mode ?? 'new',
-      ),
-    );
-    reply.status(201);
-    return result;
-  });
+  app.post(
+    '/v1/schedules/generate',
+    { preHandler: auth, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const input = parseInput(scheduleGenerateSchema, request.body);
+      const result = await withUserTransaction(db, request.userId, (c) =>
+        service.generatePlan(
+          c,
+          request.userId,
+          { start: input.range_start, end: input.range_end },
+          input.mode ?? 'new',
+        ),
+      );
+      reply.status(201);
+      return result;
+    },
+  );
 
   // The schedule currently in effect for a date range (accepted plans only).
   app.get('/v1/schedules', { preHandler: auth }, async (request) => {

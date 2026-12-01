@@ -1,21 +1,18 @@
 # Fly.io app for the GoalFlow API (ADR 0005: Singapore region).
 # Deploy from the repository root:
 #   fly deploy . --config backend/fly.toml --dockerfile backend/Dockerfile
-# Secrets (set once with `fly secrets set`): DATABASE_URL, MIGRATION_DATABASE_URL, SUPABASE_URL,
-# and optionally SUPABASE_SECRET_KEY. See README "Production".
+# Secrets (set once with `fly secrets set`): DATABASE_URL (the restricted goalflow_api role),
+# SUPABASE_URL, and optionally SUPABASE_SECRET_KEY. The database owner connection is never given
+# to the API; migrations run before each deploy from the deploy workflow. See README "Production".
 
 app = "goalflow-api"
 primary_region = "sin"
-
-[deploy]
-  # Runs pending migrations before the new version starts. A failed migration stops the deploy.
-  release_command = "node dist/migrate.mjs"
 
 [env]
   HOST = "0.0.0.0"
   PORT = "3000"
   LOG_LEVEL = "info"
-  TRUST_PROXY = "true"
+  TRUST_PROXY_HOPS = "1"
 
 [http_service]
   internal_port = 3000

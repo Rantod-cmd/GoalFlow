@@ -31,6 +31,9 @@ export const versionConflict = (current: unknown) =>
 
 export const conflict = (code: string, detail: string) => new AppError(409, code, 'Conflict', detail);
 
+// Raised by the per-user row quota trigger (migration 0012).
+export const QUOTA_ERROR_CODE = 'GFQ01';
+
 // Postgres error code (SQLSTATE) when the error came from the database driver.
 function pgErrorCode(err: unknown): string | undefined {
   const code = (err as { code?: unknown }).code;
@@ -68,6 +71,13 @@ export function registerErrorHandling(app: FastifyInstance) {
         'retry_later',
         'Busy, try again',
         'The request waited too long. Try again shortly.',
+      );
+    } else if (pgErrorCode(err) === QUOTA_ERROR_CODE) {
+      body = problem(
+        422,
+        'quota_exceeded',
+        'Limit reached',
+        'You have reached the maximum number of these items.',
       );
     } else if (pgErrorCode(err) === '23505') {
       body = problem(409, 'conflict', 'Conflict', 'The item already exists.');
