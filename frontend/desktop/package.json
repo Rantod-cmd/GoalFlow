@@ -12,7 +12,7 @@
     "start": "node scripts/build.mjs && node scripts/start.mjs --built",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dist": "pnpm --dir ../web build && node scripts/build.mjs && node ../scripts/make-brand-assets.mjs && electron-builder --win nsis --x64 --publish never"
+    "dist": "pnpm --dir ../web build && pnpm --dir ../../backend/api build && node scripts/build.mjs && node ../scripts/make-brand-assets.mjs && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "@goalflow/ai-core": "workspace:*",

@@ -12,6 +12,16 @@ files:
 extraResources:
   - from: ../web/dist
     to: web
+  # Local mode: the bundled API, its migrations, and the database setup (see src/local-server.ts).
+  - from: ../../backend/api/dist
+    to: api/dist
+    filter: ['*.mjs']
+  - from: ../../backend/api/migrations
+    to: api/migrations
+  - from: ../../backend/docker-compose.yml
+    to: api/docker-compose.yml
+  - from: ../../backend/db
+    to: api/db
 # Auto-update: the release workflow uploads the installer and latest.yml to GitHub Releases, and
 # the installed app checks there (electron-updater). The installer is not code-signed yet (Q12).
 publish:

@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   net,
@@ -22,6 +23,7 @@ import {
   isSafeExternalUrl,
   resolveAppFile,
 } from './security.ts';
+import { ensureLocalServer, stopLocalServer } from './local-server.ts';
 import { createSessionStore } from './session-store.ts';
 import { startAutoUpdate } from './updater.ts';
 import { createWorkerHost, type WorkerState } from './worker-host.ts';
@@ -30,6 +32,9 @@ import { createWorkerHost, type WorkerState } from './worker-host.ts';
 declare const __API_URL__: string;
 declare const __SUPABASE_URL__: string;
 declare const __OLLAMA_MODEL__: string;
+declare const __LOCAL_SERVER__: boolean;
+declare const __LOCAL_DATABASE_URL__: string;
+declare const __LOCAL_MIGRATION_DATABASE_URL__: string;
 
 // During development the window shows the Vite dev server instead of the built app.
 // Development only: the installed app never loads another page, whatever the environment says.
@@ -142,6 +147,27 @@ function createWindow() {
   void mainWindow.loadURL(devServerUrl ?? `${APP_ORIGIN}/`);
 }
 
+const LOCAL_SERVER_PROBLEMS = {
+  docker:
+    'GoalFlow could not start its database. Start Docker Desktop, wait until it is running, then open GoalFlow again.',
+  database: 'GoalFlow could not prepare its database. Restart Docker Desktop, then open GoalFlow again.',
+  api: 'GoalFlow could not start its local server. Close any other program using port 3000, then open GoalFlow again.',
+};
+
+// Local mode: starts the database and the API on this PC before the window opens.
+async function startLocalServerIfNeeded() {
+  if (!__LOCAL_SERVER__ || !app.isPackaged) return;
+  const result = await ensureLocalServer({
+    resourcesDir: join(process.resourcesPath, 'api'),
+    apiUrl: __API_URL__,
+    supabaseUrl: __SUPABASE_URL__,
+    databaseUrl: __LOCAL_DATABASE_URL__,
+    migrationDatabaseUrl: __LOCAL_MIGRATION_DATABASE_URL__,
+    log: (message) => console.log(`[local server] ${message}`),
+  });
+  if (!result.ok) dialog.showErrorBox('GoalFlow', LOCAL_SERVER_PROBLEMS[result.reason]);
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -150,7 +176,7 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow?.focus();
   });
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
     session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) =>
       callback(isAllowedPermission(permission)),
@@ -158,10 +184,12 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionCheckHandler((_wc, permission) => isAllowedPermission(permission));
     if (!devServerUrl) serveBuiltApp();
     registerIpc();
+    await startLocalServerIfNeeded();
     createWindow();
     // Only short status lines are logged; no user data.
     startAutoUpdate((message) => console.log(`[updater] ${message}`));
   });
 
   app.on('window-all-closed', () => app.quit());
+  app.on('will-quit', () => stopLocalServer());
 }

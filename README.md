@@ -105,6 +105,22 @@ API. Never put the `service_role` key in any app or in git.
 - Every new user-owned table must enable and force RLS, and be added to
   `backend/api/test/isolation.test.ts`. `rls.test.ts` fails if a table has no RLS.
 
+## Desktop app on one PC (local mode, current)
+
+Until the cloud API is hosted, the Windows app runs everything it needs on the same PC:
+
+1. Install Docker Desktop and turn on "Start Docker Desktop when you sign in" (Settings → General).
+2. Build the installer once: `pnpm --filter @goalflow/desktop dist`, then run
+   `frontend/desktop/release/GoalFlow-Setup-<version>.exe`.
+3. Open GoalFlow. It starts the database (Docker), applies migrations, starts the API on
+   127.0.0.1:3000, and stops the API again when you close the app. If Docker is not running, it
+   says so.
+
+Sign-in uses the Supabase project from `frontend/web/.env.local`; all other data stays in
+Postgres on this PC (Docker volume). Local mode is chosen automatically when the app is built with
+a local API address (the default); a build with `GOALFLOW_API_URL` set to the hosted API, as in the
+release workflow, does not start anything locally.
+
 ## Production and releases
 
 The API runs on Fly.io (Singapore) with Supabase Postgres and Supabase Auth. The Windows app is
