@@ -12,6 +12,7 @@ let nextId = 1;
 const newId = () => `preview-${nextId++}`;
 
 const state = {
+  me: { id: 'preview-user', status: 'active', erase_after: null as string | null },
   profile: {
     timezone: 'Asia/Bangkok',
     max_daily_work_minutes: 240,
@@ -263,6 +264,17 @@ export async function fakeRequest(method: string, path: string, body?: unknown):
   }
   if (method === 'POST' && route === '/v1/timers/stop') return {};
 
+  if (route === '/v1/me') return state.me;
+  if (route === '/v1/me/export') return { format: 'goalflow-export', version: 1, data: { goal: [] } };
+  if (route === '/v1/me/deletion') {
+    const pending = method === 'POST';
+    state.me = {
+      ...state.me,
+      status: pending ? 'pending_deletion' : 'active',
+      erase_after: pending ? new Date(Date.now() + 30 * 86_400_000).toISOString() : null,
+    };
+    return state.me;
+  }
   if (route === '/v1/profile') {
     if (method === 'PUT') state.profile = { ...state.profile, ...input, version: state.profile.version + 1 };
     return state.profile;

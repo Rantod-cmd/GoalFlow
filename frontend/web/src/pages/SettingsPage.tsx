@@ -2,6 +2,7 @@ import {
   CalendarClock,
   CalendarOff,
   Clock,
+  Database,
   GraduationCap,
   Palette,
   Wand2,
@@ -12,6 +13,7 @@ import { strings } from '../strings.ts';
 import { AppearanceSection } from './settings/AppearanceSection.tsx';
 import { AutomationSection } from './settings/AutomationSection.tsx';
 import { AvailabilitySection, ExceptionsSection } from './settings/AvailabilitySection.tsx';
+import { DataSection } from './settings/DataSection.tsx';
 import { LearningSection } from './settings/LearningSection.tsx';
 import { ProfileSection } from './settings/ProfileSection.tsx';
 
@@ -24,6 +26,7 @@ const SECTIONS: { id: string; label: string; Icon: LucideIcon; needsProfile: boo
   { id: 'exceptions', label: s.exceptionsTitle, Icon: CalendarOff, needsProfile: true },
   { id: 'learning', label: s.learningTitle, Icon: GraduationCap, needsProfile: true },
   { id: 'automation', label: s.automationTitle, Icon: Wand2, needsProfile: true },
+  { id: 'data', label: s.dataTitle, Icon: Database, needsProfile: false },
 ];
 
 // The id of the settings section nearest the top of the window, for the side navigation.
@@ -90,6 +93,7 @@ export function SettingsPage() {
               <AutomationSection />
             </>
           )}
+          <DataSection />
         </div>
       </div>
     </div>

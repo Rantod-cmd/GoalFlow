@@ -316,6 +316,11 @@ main:focus {
   color: var(--color-ink-muted);
 }
 
+/* A quiet button for an action that destroys data. */
+.btn-quiet.btn-danger {
+  color: var(--color-danger);
+}
+
 .link-btn {
   align-self: flex-start;
   min-height: 24px;
@@ -961,6 +966,12 @@ main:focus {
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(380px, 520px) 1fr;
+}
+
+/* A single centred panel, for screens with no illustration (account waiting for deletion). */
+.signin.is-single {
+  grid-template-columns: minmax(0, 520px);
+  justify-content: center;
 }
 
 .signin-panel {

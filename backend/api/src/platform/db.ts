@@ -71,9 +71,15 @@ export function readAsUser<T>(db: Db, userId: string, work: (client: DbClient) =
 }
 
 // Returns the app user id for an auth provider subject, creating the user on first sign-in.
-export async function ensureAppUser(db: Db, authSubject: string): Promise<string> {
-  const result = await db.query<{ id: string }>('SELECT ensure_app_user($1) AS id', [authSubject]);
-  const id = result.rows[0]?.id;
-  if (!id) throw new Error('ensure_app_user returned no id');
-  return id;
+export type AppUserState = { id: string; status: string; deletion_requested_at: Date | null };
+
+// Finds or creates the app user for a sign-in subject, with its account status.
+export async function ensureAppUser(db: Db, authSubject: string): Promise<AppUserState> {
+  const result = await db.query<AppUserState>(
+    'SELECT id, status, deletion_requested_at FROM ensure_app_user_status($1)',
+    [authSubject],
+  );
+  const user = result.rows[0];
+  if (!user) throw new Error('ensure_app_user_status returned no row');
+  return user;
 }

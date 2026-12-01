@@ -249,6 +249,14 @@ export const strings = {
     stale: 'A session was already logged for that day, or the goal changed. Nothing was added.',
   },
 
+  account: {
+    pendingTitle: 'Your account will be deleted',
+    pendingBody: (day: string) =>
+      `Your account and all its data will be erased for good on ${day}. Until then you can keep it, or download a copy of your data.`,
+    keep: 'Keep my account',
+    download: 'Download my data',
+  },
+
   pace: {
     hint: (factor: string, samples: number, suggested: string) =>
       `Your tasks usually take about ${factor}× the estimate (${samples} finished tasks), so about ${suggested}.`,
@@ -313,6 +321,17 @@ export const strings = {
     learningResetConfirm: 'Delete every learning observation? This cannot be undone.',
     learningResetDone: (count: number) => `Deleted ${count} observations.`,
     automationTitle: 'Automatic rescheduling',
+    dataTitle: 'Your data',
+    dataIntro: 'Download a copy of everything GoalFlow stores for you, or delete your account.',
+    exportData: 'Download my data',
+    exporting: 'Preparing…',
+    dataExported: 'Your data was downloaded as a JSON file.',
+    deleteAccountTitle: 'Delete account',
+    deleteAccountIntro:
+      'Your account is hidden at once and erased for good after 30 days. Until then you can sign in and keep it.',
+    deleteAccount: 'Delete my account',
+    deleteAccountConfirm:
+      'Delete your account? It is hidden now and erased for good after 30 days. You can sign in before then to keep it.',
     automationIntro:
       'Off by default. When on, GoalFlow may move planned blocks for the next days on its own, within your limits. Locked blocks, deadlines, and rest never change, and every change can be undone.',
     automationOn: 'Allow automatic rescheduling',

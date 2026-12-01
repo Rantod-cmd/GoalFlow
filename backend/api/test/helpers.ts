@@ -41,7 +41,7 @@ export async function createTestApp() {
 
 // Creates a user with a random auth subject and returns its app user id.
 export async function createUser(db: Db): Promise<string> {
-  return ensureAppUser(db, `test|${randomUUID()}`);
+  return (await ensureAppUser(db, `test|${randomUUID()}`)).id;
 }
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;

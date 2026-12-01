@@ -18,6 +18,8 @@ export const meResponseSchema = z.object({
   status: z.enum(USER_STATUSES),
   locale: z.string(),
   created_at: z.iso.datetime({ offset: true }),
+  // When an account waiting for deletion will be erased; null for an active account.
+  erase_after: z.iso.datetime({ offset: true }).nullable(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

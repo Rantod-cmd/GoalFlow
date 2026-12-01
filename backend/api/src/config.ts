@@ -9,6 +9,9 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   // Comma-separated extra browser origins allowed to call the API (app://goalflow is always allowed).
   CORS_ORIGINS: z.string().default(''),
+  // Server-only Supabase secret key, used only to remove sign-in accounts after deletion.
+  // Optional; without it the app data is still erased. Never put it in an app.
+  SUPABASE_SECRET_KEY: z.string().optional(),
 });
 
 export type Config = {
@@ -17,6 +20,8 @@ export type Config = {
   port: number;
   logLevel: string;
   corsOrigins: string[];
+  supabaseUrl: string;
+  supabaseSecretKey: string | null;
   jwt: { jwksUrl: string; issuer: string; audience: string };
 };
 
@@ -35,6 +40,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: e.HOST,
     port: e.PORT,
     logLevel: e.LOG_LEVEL,
+    supabaseUrl,
+    supabaseSecretKey: e.SUPABASE_SECRET_KEY || null,
     corsOrigins: [
       'app://goalflow',
       ...e.CORS_ORIGINS.split(',')

@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountProvider } from '../src/account/AccountProvider.tsx';
 import { ApiError } from '../src/lib/api.ts';
 import { SettingsPage } from '../src/pages/SettingsPage.tsx';
 
@@ -45,6 +46,8 @@ function answerGets(profileMissing: boolean) {
     if (path === '/v1/learning/estimates') return { enabled: true, overall: null, categories: [] };
     if (path === '/v1/automation-permissions') return { auto_reschedule_enabled: false, horizon_days: 7 };
     if (path.startsWith('/v1/audit-events')) return { items: [] };
+    if (path === '/v1/me') return { id: 'u1', status: 'active', erase_after: null };
+    if (path === '/v1/me/export') return { format: 'goalflow-export', version: 1, data: {} };
     throw new Error(path);
   });
 }
@@ -52,7 +55,9 @@ function answerGets(profileMissing: boolean) {
 function renderSettings() {
   render(
     <MemoryRouter>
-      <SettingsPage />
+      <AccountProvider>
+        <SettingsPage />
+      </AccountProvider>
     </MemoryRouter>,
   );
 }
@@ -112,5 +117,35 @@ describe('Settings', () => {
     await userEvent.click(screen.getByRole('button', { name: /add window/i }));
     expect(screen.getByText('Pick at least one day.')).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it('schedules account deletion only after the user confirms', async () => {
+    answerGets(false);
+    renderSettings();
+    const button = await screen.findByRole('button', { name: 'Delete my account' });
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    await userEvent.click(button);
+    expect(post).not.toHaveBeenCalled();
+
+    confirm.mockReturnValueOnce(true);
+    post.mockResolvedValue({ id: 'u1', status: 'pending_deletion', erase_after: '2027-01-01T00:00:00Z' });
+    await userEvent.click(button);
+    expect(post).toHaveBeenCalledWith('/v1/me/deletion');
+    confirm.mockRestore();
+  });
+
+  it('downloads the export as a JSON file', async () => {
+    answerGets(false);
+    renderSettings();
+    const button = await screen.findByRole('button', { name: 'Download my data' });
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await userEvent.click(button);
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(get).toHaveBeenCalledWith('/v1/me/export');
+    expect(await screen.findByText(/downloaded as a json file/i)).toBeInTheDocument();
+    click.mockRestore();
   });
 });

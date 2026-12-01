@@ -2,6 +2,7 @@ import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { createTokenVerifier, remoteKeys } from './platform/auth.ts';
 import { createDb } from './platform/db.ts';
+import { runRetention, supabaseAuthDeleter } from './modules/identity/retention.ts';
 
 const config = loadConfig();
 const db = createDb(config.databaseUrl);
@@ -13,7 +14,25 @@ const verifyToken = createTokenVerifier({
 
 const app = await buildApp({ db, verifyToken, logLevel: config.logLevel, corsOrigins: config.corsOrigins });
 
+// Account erasure and data retention, once at start and then every hour.
+const RETENTION_INTERVAL_MS = 60 * 60 * 1000;
+const deleteAuthUser = config.supabaseSecretKey
+  ? supabaseAuthDeleter(config.supabaseUrl, config.supabaseSecretKey)
+  : undefined;
+async function retention() {
+  try {
+    const result = await runRetention(db, deleteAuthUser, (msg) => app.log.warn(msg));
+    if (result.erasedAccounts > 0 || result.purgedAiJobs > 0) app.log.info(result, 'retention run');
+  } catch (err) {
+    app.log.error({ err }, 'retention run failed');
+  }
+}
+const retentionTimer = setInterval(() => void retention(), RETENTION_INTERVAL_MS);
+retentionTimer.unref();
+void retention();
+
 async function shutdown() {
+  clearInterval(retentionTimer);
   await app.close();
   await db.end();
   process.exit(0);
