@@ -12,7 +12,13 @@ const verifyToken = createTokenVerifier({
   audience: config.jwt.audience,
 });
 
-const app = await buildApp({ db, verifyToken, logLevel: config.logLevel, corsOrigins: config.corsOrigins });
+const app = await buildApp({
+  db,
+  verifyToken,
+  logLevel: config.logLevel,
+  corsOrigins: config.corsOrigins,
+  trustProxy: config.trustProxy,
+});
 
 // Account erasure and data retention, once at start and then every hour.
 const RETENTION_INTERVAL_MS = 60 * 60 * 1000;

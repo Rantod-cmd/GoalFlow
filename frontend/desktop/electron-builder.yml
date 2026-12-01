@@ -12,6 +12,13 @@ files:
 extraResources:
   - from: ../web/dist
     to: web
+# Auto-update: the release workflow uploads the installer and latest.yml to GitHub Releases, and
+# the installed app checks there (electron-updater). The installer is not code-signed yet (Q12).
+publish:
+  provider: github
+  owner: Rantod-cmd
+  repo: GoalFlow
+  releaseType: release
 win:
   target:
     - target: nsis

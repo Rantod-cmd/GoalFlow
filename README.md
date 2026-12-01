@@ -104,3 +104,73 @@ API. Never put the `service_role` key in any app or in git.
   security limits every query to the signed-in user.
 - Every new user-owned table must enable and force RLS, and be added to
   `backend/api/test/isolation.test.ts`. `rls.test.ts` fails if a table has no RLS.
+
+## Production and releases
+
+The API runs on Fly.io (Singapore) with Supabase Postgres and Supabase Auth. The Windows app is
+published as GitHub Releases and updates itself from there.
+
+### One-time setup (owner)
+
+1. **Database roles (Supabase SQL editor).** Run once, with a strong password of your own:
+
+   ```sql
+   CREATE ROLE goalflow_app NOLOGIN;
+   CREATE ROLE goalflow_api LOGIN PASSWORD '<strong password>' IN ROLE goalflow_app;
+   ```
+
+   The API connects as `goalflow_api` (row-level security applies). Migrations connect as the
+   Supabase `postgres` user.
+
+2. **Fly.io app.** Install `flyctl`, then from the repository root:
+
+   ```powershell
+   fly auth login
+   fly apps create goalflow-api
+   fly secrets set --config backend/fly.toml `
+     DATABASE_URL="postgres://goalflow_api.<project-ref>:<password>@<pooler-host>:5432/postgres" `
+     MIGRATION_DATABASE_URL="postgres://postgres.<project-ref>:<db-password>@<pooler-host>:5432/postgres" `
+     SUPABASE_URL="https://<project-ref>.supabase.co" `
+     SUPABASE_SECRET_KEY="<optional: Supabase secret key, removes sign-ins of erased accounts>"
+   fly deploy . --config backend/fly.toml --dockerfile backend/Dockerfile
+   ```
+
+   Use the Supabase **session pooler** connection strings (Project Settings → Database). The deploy
+   runs pending migrations first (`release_command`); a failed migration stops the deploy.
+
+3. **Automatic deploys.** Create a deploy token (`fly tokens create deploy --config backend/fly.toml`)
+   and add it as the repository secret `FLY_API_TOKEN`. After that, every push to `main` that passes
+   CI is deployed by `.github/workflows/deploy-api.yml`.
+
+4. **Desktop release settings.** Add repository variables (public values only): `GOALFLOW_API_URL`
+   (for example `https://goalflow-api.fly.dev`), `VITE_SUPABASE_URL`,
+   `VITE_SUPABASE_PUBLISHABLE_KEY`.
+
+5. **GitHub token scope.** Pushing workflow files needs the `workflow` scope:
+   `gh auth refresh -h github.com -s workflow`.
+
+### Releasing a new Windows version
+
+1. Raise `version` in `frontend/desktop/package.json` (for example `0.2.0`) and commit.
+2. Tag and push: `git tag v0.2.0` then `git push origin main --tags`.
+3. `.github/workflows/release-desktop.yml` builds the installer and publishes the release.
+   Installed apps download it in the background and install it when they are closed.
+
+The installer is not code-signed, so Windows SmartScreen shows a warning on first install
+("More info" → "Run anyway").
+
+### Data retention
+
+- Deleting an account (Settings → Your data) hides it at once and erases all its data after
+  30 days, unless the user signs in and keeps it. With `SUPABASE_SECRET_KEY` set, the sign-in is
+  removed too.
+- AI jobs and their results are erased 30 days after they finish.
+- Users can download all their data as JSON at any time.
+- The API runs this cleanup every hour; at least one machine always runs (`min_machines_running`).
+
+### Backups and restore
+
+Supabase takes daily database backups (plan dependent). To check a restore: create a new Supabase
+project from a backup, point a test deploy's `DATABASE_URL` at it, and confirm sign-in and the
+Today screen. Keep the migration history (`schema_migrations`) with the data; never edit
+production tables by hand — add a migration instead.

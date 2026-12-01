@@ -1,0 +1,55 @@
+name: Release desktop app
+
+# Builds the Windows installer and publishes it as a GitHub Release when a version tag is pushed
+# (for example v0.2.0; the tag must match frontend/desktop/package.json). Installed apps update
+# themselves from these releases.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables), all public values:
+#   GOALFLOW_API_URL               e.g. https://goalflow-api.fly.dev
+#   VITE_SUPABASE_URL              the Supabase project URL
+#   VITE_SUPABASE_PUBLISHABLE_KEY  the Supabase publishable (anon) key; never the secret key
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Check that the tag matches the app version
+        shell: bash
+        run: |
+          version=$(node -p "require('./frontend/desktop/package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match app version $version" >&2
+            exit 1
+          fi
+      - name: Check the build settings
+        shell: bash
+        env:
+          GOALFLOW_API_URL: ${{ vars.GOALFLOW_API_URL }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          for name in GOALFLOW_API_URL VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY; do
+            if [ -z "${!name}" ]; then echo "Repository variable $name is not set" >&2; exit 1; fi
+          done
+      - run: pnpm install --frozen-lockfile
+      - name: Build and publish
+        run: pnpm --filter @goalflow/desktop release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GOALFLOW_API_URL: ${{ vars.GOALFLOW_API_URL }}
+          GOALFLOW_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_API_URL: ${{ vars.GOALFLOW_API_URL }}

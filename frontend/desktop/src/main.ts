@@ -23,6 +23,7 @@ import {
   resolveAppFile,
 } from './security.ts';
 import { createSessionStore } from './session-store.ts';
+import { startAutoUpdate } from './updater.ts';
 import { createWorkerHost, type WorkerState } from './worker-host.ts';
 
 // Set at build time (scripts/build.mjs).
@@ -157,6 +158,8 @@ if (!app.requestSingleInstanceLock()) {
     if (!devServerUrl) serveBuiltApp();
     registerIpc();
     createWindow();
+    // Only short status lines are logged; no user data.
+    startAutoUpdate((message) => console.log(`[updater] ${message}`));
   });
 
   app.on('window-all-closed', () => app.quit());

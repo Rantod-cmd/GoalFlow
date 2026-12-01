@@ -9,7 +9,9 @@
     "smoke:login": "tsx --env-file-if-exists=.env scripts/smoke-login.ts",
     "smoke:ai": "tsx --env-file-if-exists=.env scripts/ai-smoke.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "start:prod": "node --enable-source-maps dist/index.mjs"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "vitest": "^5.1.1"
