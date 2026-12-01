@@ -1,0 +1,9 @@
+node_modules
+pnpm-lock.yaml
+frontend/spikes
+docs
+*.md
+.claude
+.impeccable
+**/.impeccable
+**/release

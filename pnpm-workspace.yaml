@@ -1,0 +1,12 @@
+packages:
+  - backend/api
+  - backend/packages/*
+  - frontend/web
+  - frontend/desktop
+  - frontend/packages/*
+
+allowBuilds:
+  esbuild: true
+  electron: true
+  # Squirrel installer support; GoalFlow builds NSIS installers instead.
+  electron-winstaller: false

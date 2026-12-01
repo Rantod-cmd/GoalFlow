@@ -1,0 +1,26 @@
+node_modules/
+dist/
+out/
+.expo/
+*.log
+.env
+.env.*
+!.env.example
+spikes/**/results/
+.vscode/
+
+# Impeccable: downloaded engine binary and reference images (re-fetched on demand)
+.claude/skills/impeccable/scripts/bin/
+.impeccable/reference/
+
+# Kept on this PC only, not published: Claude Code settings and skills, Impeccable design files,
+# all Markdown docs except README files, and docs/ (design and planning documents).
+.claude/
+.impeccable/
+**/.impeccable/
+*.md
+!README.md
+!**/README.md
+# The owner's original logo file; the app uses frontend/assets/brand/logo-source.png.
+GoFlow Growth Analytics Logo.png
+docs/

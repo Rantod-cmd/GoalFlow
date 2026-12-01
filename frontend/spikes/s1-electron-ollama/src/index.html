@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Spike S1 — Electron + Ollama</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 24px; max-width: 800px; }
+      textarea { width: 100%; height: 80px; }
+      pre { background: #f4f4f4; padding: 12px; overflow: auto; max-height: 400px; }
+    </style>
+  </head>
+  <body>
+    <h1>Spike S1: local plan generation</h1>
+    <p id="status">Checking Ollama…</p>
+    <label>Model <select id="model"></select></label>
+    <p><textarea id="goal">Learn basic Spanish for a trip in 3 months</textarea></p>
+    <button id="run">Generate plan</button>
+    <pre id="output"></pre>
+    <script src="renderer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "@goalflow/desktop",
+  "version": "0.1.0",
+  "description": "GoalFlow desktop app",
+  "author": "GoalFlow",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && node scripts/start.mjs",
+    "start": "node scripts/build.mjs && node scripts/start.mjs --built",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dist": "pnpm --dir ../web build && node scripts/build.mjs && node ../scripts/make-brand-assets.mjs && electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "@goalflow/ai-core": "workspace:*",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.1"
+  }
+}

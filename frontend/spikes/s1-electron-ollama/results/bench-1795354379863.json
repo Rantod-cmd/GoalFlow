@@ -1,0 +1,324 @@
+{
+  "summaries": [
+    {
+      "model": "qwen2.5:3b",
+      "runs": 21,
+      "validPercent": 95,
+      "medianSeconds": "7.4",
+      "p90Seconds": "12.7",
+      "failures": {
+        "json": 1
+      }
+    },
+    {
+      "model": "llama3.2:3b",
+      "runs": 21,
+      "validPercent": 76,
+      "medianSeconds": "9.8",
+      "p90Seconds": "23.0",
+      "failures": {
+        "schema": 5
+      }
+    }
+  ],
+  "rows": {
+    "qwen2.5:3b": [
+      {
+        "goal": "Learn basic Spanish for a trip in 3 months",
+        "ok": true,
+        "stage": null,
+        "ms": 7259,
+        "taskCount": 6
+      },
+      {
+        "goal": "Learn basic Spanish for a trip in 3 months",
+        "ok": true,
+        "stage": null,
+        "ms": 6318,
+        "taskCount": 5
+      },
+      {
+        "goal": "Learn basic Spanish for a trip in 3 months",
+        "ok": true,
+        "stage": null,
+        "ms": 7990,
+        "taskCount": 7
+      },
+      {
+        "goal": "Finish my bachelor thesis on solar panel efficiency by June",
+        "ok": true,
+        "stage": null,
+        "ms": 5404,
+        "taskCount": 4
+      },
+      {
+        "goal": "Finish my bachelor thesis on solar panel efficiency by June",
+        "ok": true,
+        "stage": null,
+        "ms": 9597,
+        "taskCount": 8
+      },
+      {
+        "goal": "Finish my bachelor thesis on solar panel efficiency by June",
+        "ok": true,
+        "stage": null,
+        "ms": 6476,
+        "taskCount": 5
+      },
+      {
+        "goal": "Run a 10 km race without stopping",
+        "ok": true,
+        "stage": null,
+        "ms": 8195,
+        "taskCount": 6
+      },
+      {
+        "goal": "Run a 10 km race without stopping",
+        "ok": true,
+        "stage": null,
+        "ms": 6414,
+        "taskCount": 4
+      },
+      {
+        "goal": "Run a 10 km race without stopping",
+        "ok": true,
+        "stage": null,
+        "ms": 10744,
+        "taskCount": 7
+      },
+      {
+        "goal": "Build a personal portfolio website",
+        "ok": true,
+        "stage": null,
+        "ms": 10222,
+        "taskCount": 8
+      },
+      {
+        "goal": "Build a personal portfolio website",
+        "ok": true,
+        "stage": null,
+        "ms": 10192,
+        "taskCount": 8
+      },
+      {
+        "goal": "Build a personal portfolio website",
+        "ok": true,
+        "stage": null,
+        "ms": 8928,
+        "taskCount": 7
+      },
+      {
+        "goal": "Read 12 books this year",
+        "ok": true,
+        "stage": null,
+        "ms": 5346,
+        "taskCount": 3
+      },
+      {
+        "goal": "Read 12 books this year",
+        "ok": true,
+        "stage": null,
+        "ms": 6697,
+        "taskCount": 5
+      },
+      {
+        "goal": "Read 12 books this year",
+        "ok": true,
+        "stage": null,
+        "ms": 3914,
+        "taskCount": 3
+      },
+      {
+        "goal": "เรียนเขียนโปรแกรม Python พื้นฐานให้จบใน 2 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 13253,
+        "taskCount": 9
+      },
+      {
+        "goal": "เรียนเขียนโปรแกรม Python พื้นฐานให้จบใน 2 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 12680,
+        "taskCount": 8
+      },
+      {
+        "goal": "เรียนเขียนโปรแกรม Python พื้นฐานให้จบใน 2 เดือน",
+        "ok": false,
+        "stage": "json",
+        "ms": 39990,
+        "taskCount": 0
+      },
+      {
+        "goal": "ลดน้ำหนัก 5 กิโลภายใน 3 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 6502,
+        "taskCount": 3
+      },
+      {
+        "goal": "ลดน้ำหนัก 5 กิโลภายใน 3 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 7381,
+        "taskCount": 5
+      },
+      {
+        "goal": "ลดน้ำหนัก 5 กิโลภายใน 3 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 6343,
+        "taskCount": 3
+      }
+    ],
+    "llama3.2:3b": [
+      {
+        "goal": "Learn basic Spanish for a trip in 3 months",
+        "ok": false,
+        "stage": "schema",
+        "ms": 69558,
+        "taskCount": 0
+      },
+      {
+        "goal": "Learn basic Spanish for a trip in 3 months",
+        "ok": true,
+        "stage": null,
+        "ms": 8998,
+        "taskCount": 5
+      },
+      {
+        "goal": "Learn basic Spanish for a trip in 3 months",
+        "ok": false,
+        "stage": "schema",
+        "ms": 9797,
+        "taskCount": 0
+      },
+      {
+        "goal": "Finish my bachelor thesis on solar panel efficiency by June",
+        "ok": false,
+        "stage": "schema",
+        "ms": 11181,
+        "taskCount": 0
+      },
+      {
+        "goal": "Finish my bachelor thesis on solar panel efficiency by June",
+        "ok": false,
+        "stage": "schema",
+        "ms": 8713,
+        "taskCount": 0
+      },
+      {
+        "goal": "Finish my bachelor thesis on solar panel efficiency by June",
+        "ok": false,
+        "stage": "schema",
+        "ms": 9988,
+        "taskCount": 0
+      },
+      {
+        "goal": "Run a 10 km race without stopping",
+        "ok": true,
+        "stage": null,
+        "ms": 8987,
+        "taskCount": 5
+      },
+      {
+        "goal": "Run a 10 km race without stopping",
+        "ok": true,
+        "stage": null,
+        "ms": 5462,
+        "taskCount": 3
+      },
+      {
+        "goal": "Run a 10 km race without stopping",
+        "ok": true,
+        "stage": null,
+        "ms": 8368,
+        "taskCount": 4
+      },
+      {
+        "goal": "Build a personal portfolio website",
+        "ok": true,
+        "stage": null,
+        "ms": 11684,
+        "taskCount": 7
+      },
+      {
+        "goal": "Build a personal portfolio website",
+        "ok": true,
+        "stage": null,
+        "ms": 9687,
+        "taskCount": 5
+      },
+      {
+        "goal": "Build a personal portfolio website",
+        "ok": true,
+        "stage": null,
+        "ms": 12434,
+        "taskCount": 7
+      },
+      {
+        "goal": "Read 12 books this year",
+        "ok": true,
+        "stage": null,
+        "ms": 18101,
+        "taskCount": 12
+      },
+      {
+        "goal": "Read 12 books this year",
+        "ok": true,
+        "stage": null,
+        "ms": 27205,
+        "taskCount": 15
+      },
+      {
+        "goal": "Read 12 books this year",
+        "ok": true,
+        "stage": null,
+        "ms": 23026,
+        "taskCount": 15
+      },
+      {
+        "goal": "เรียนเขียนโปรแกรม Python พื้นฐานให้จบใน 2 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 6412,
+        "taskCount": 2
+      },
+      {
+        "goal": "เรียนเขียนโปรแกรม Python พื้นฐานให้จบใน 2 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 12427,
+        "taskCount": 5
+      },
+      {
+        "goal": "เรียนเขียนโปรแกรม Python พื้นฐานให้จบใน 2 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 9940,
+        "taskCount": 4
+      },
+      {
+        "goal": "ลดน้ำหนัก 5 กิโลภายใน 3 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 7243,
+        "taskCount": 3
+      },
+      {
+        "goal": "ลดน้ำหนัก 5 กิโลภายใน 3 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 4936,
+        "taskCount": 2
+      },
+      {
+        "goal": "ลดน้ำหนัก 5 กิโลภายใน 3 เดือน",
+        "ok": true,
+        "stage": null,
+        "ms": 8925,
+        "taskCount": 5
+      }
+    ]
+  }
+}

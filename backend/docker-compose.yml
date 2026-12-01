@@ -1,0 +1,23 @@
+# Project name kept from before the backend/frontend split, so the local database volume stays.
+name: goalflow_documentation
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: goalflow
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - goalflow-pg:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  goalflow-pg:

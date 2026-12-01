@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goalflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://goalflow_api:goalflow_api_dev@127.0.0.1:5432/goalflow_test
+      TEST_MIGRATION_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/goalflow_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create API role
+        run: >-
+          psql postgres://postgres:postgres@127.0.0.1:5432/goalflow_test -c
+          "CREATE ROLE goalflow_app NOLOGIN; CREATE ROLE goalflow_api LOGIN PASSWORD 'goalflow_api_dev' IN ROLE goalflow_app;"
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test

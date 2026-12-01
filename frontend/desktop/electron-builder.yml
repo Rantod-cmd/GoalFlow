@@ -1,0 +1,27 @@
+# Windows installer for GoalFlow desktop (roadmap F8). Build with: pnpm --filter @goalflow/desktop dist
+appId: com.goalflow.desktop
+productName: GoalFlow
+copyright: GoalFlow
+directories:
+  output: release
+  buildResources: build
+# main.cjs and preload.cjs are bundled by esbuild, so no node_modules are shipped.
+files:
+  - dist/**/*
+  - package.json
+extraResources:
+  - from: ../web/dist
+    to: web
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: GoalFlow
+  artifactName: GoalFlow-Setup-${version}.exe
