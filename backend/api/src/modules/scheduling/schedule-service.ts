@@ -70,15 +70,7 @@ export async function computePlan(
 ) {
   const loaded = await loadSchedulerInput(c, userId, range, mode, now);
   const result = schedule(loaded.input);
-  const pastWork: repo.NewItem[] = loaded.currentItems
-    .filter((i) => i.kind === 'work' && !i.locked && i.end_at.getTime() <= now)
-    .map((i) => ({
-      taskId: i.task_id,
-      kind: 'work',
-      start: i.start_at.getTime(),
-      end: i.end_at.getTime(),
-      locked: false,
-    }));
+  const pastWork: repo.NewItem[] = loaded.pastWork.map((i) => ({ ...i, kind: 'work', locked: false }));
   const items = [...pastWork, ...result.items].sort((a, b) => a.start - b.start);
   return { loaded, result, items, diff: diffPlans(loaded.currentItems, items) };
 }

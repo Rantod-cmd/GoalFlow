@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createGoal, createTask, createTestApp, signedInClient } from './helpers.ts';
+import { nextWorkItem, visibleItems, type ItemRow } from '../src/modules/scheduling/schedule-repository.ts';
 
 let t: Awaited<ReturnType<typeof createTestApp>>;
 
@@ -102,3 +103,26 @@ function middayTimeZone() {
   if (offset === 0) return 'Etc/GMT';
   return offset > 0 ? `Etc/GMT-${offset}` : `Etc/GMT+${-offset}`;
 }
+
+describe('next work item', () => {
+  const item = (task_status: string, task_deleted = false, end = '2030-01-01T10:00:00Z') =>
+    ({
+      id: task_status,
+      kind: 'work',
+      task_status,
+      task_deleted,
+      start_at: new Date('2030-01-01T09:00:00Z'),
+      end_at: new Date(end),
+    }) as unknown as ItemRow;
+  const now = Date.parse('2030-01-01T08:00:00Z');
+
+  it('skips blocks of finished and deleted tasks', () => {
+    const items = [item('done'), item('cancelled'), item('todo', true), item('in_progress')];
+    expect(nextWorkItem(items, now)?.id).toBe('in_progress');
+    expect(visibleItems(items).map((i) => i.id)).toEqual(['done', 'cancelled', 'in_progress']);
+  });
+
+  it('is empty when only finished tasks are left', () => {
+    expect(nextWorkItem([item('done')], now)).toBeNull();
+  });
+});

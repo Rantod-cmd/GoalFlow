@@ -5,7 +5,7 @@ import type { GoalRow } from '../goals/goal-repository.ts';
 import { findUserTimeZone } from '../progress/progress-repository.ts';
 import { goalProgress } from '../progress/progress-service.ts';
 import { findRunningTimer } from '../progress/time-log-repository.ts';
-import { listEffectiveItems } from '../scheduling/schedule-repository.ts';
+import { listEffectiveItems, nextWorkItem, visibleItems } from '../scheduling/schedule-repository.ts';
 
 const FOCUS_TASK_LIMIT = 3;
 const GOAL_LIMIT = 5;
@@ -98,8 +98,8 @@ export function dashboardRoutes({ app, db, auth }: RouteDeps) {
       const from = new Date(localToUtc(tz, date, 0));
       const to = new Date(localToUtc(tz, addDays(date, 1), 0));
 
-      const schedule = await listEffectiveItems(c, request.userId, from, to);
-      const nextItem = schedule.find((item) => item.kind === 'work' && item.end_at.getTime() > now) ?? null;
+      const schedule = visibleItems(await listEffectiveItems(c, request.userId, from, to));
+      const nextItem = nextWorkItem(schedule, now);
       const goals = await activeGoals(c, request.userId);
       const summary = await todaySummary(c, request.userId, from, to);
 

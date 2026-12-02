@@ -40,12 +40,16 @@ type ProfileInputRow = {
   version: number;
 };
 
+// Work that already took place, copied into a new plan unchanged.
+export type PastWork = { taskId: string | null; start: number; end: number };
+
 export type LoadedInput = {
   input: SchedulerInput;
   fingerprint: string;
   rangeStartAt: Date;
   rangeEndAt: Date;
   currentItems: ItemRow[];
+  pastWork: PastWork[];
 };
 
 const OPEN = ['todo', 'in_progress'];
@@ -158,7 +162,8 @@ export async function loadSchedulerInput(
     `SELECT t.id, t.status, t.priority, t.estimated_minutes, t.splittable, t.min_chunk_minutes, t.due_at,
        t.earliest_start_at, t.created_at, t.version, t.parent_task_id,
        COALESCE((SELECT array_agg(d.depends_on_task_id ORDER BY d.depends_on_task_id)
-                 FROM task_dependency d WHERE d.task_id = t.id), '{}') AS depends_on,
+                 FROM task_dependency d JOIN task p ON p.id = d.depends_on_task_id
+                 WHERE d.task_id = t.id AND p.deleted_at IS NULL), '{}') AS depends_on,
        COALESCE((SELECT sum(l.duration_minutes) FROM time_log l
                  WHERE l.task_id = t.id AND l.voided_at IS NULL AND l.ended_at IS NOT NULL), 0)::int AS logged_minutes
      FROM task t
@@ -175,34 +180,41 @@ export async function loadSchedulerInput(
   const plannable = plannableTasks(tasks.rows);
   const openTaskIds = new Set(plannable.filter((t) => OPEN.includes(t.status)).map((t) => t.id));
   const currentItems = await listEffectiveItems(c, userId, rangeStartAt, rangeEndAt);
-  const fixed: (FixedItem & { id: string; version: number })[] = currentItems
-    .filter((item) => item.kind === 'work')
-    .filter((item) => {
-      if (item.locked) return true;
-      return (
-        mode === 'reschedule' &&
-        item.end_at.getTime() > now &&
-        item.start_at.getTime() >= rangeStartAt.getTime() &&
-        item.task_id !== null &&
-        openTaskIds.has(item.task_id)
-      );
-    })
-    .map((item) => ({
-      id: item.id,
-      version: item.version,
-      taskId: item.task_id,
-      kind: 'work',
-      start: item.start_at.getTime(),
-      end: item.end_at.getTime(),
-      locked: item.locked,
-    }));
+  // Items kept where they are: locked ones, the block under way, and in reschedule mode all
+  // upcoming ones. Only for tasks that are still open; blocks of finished or deleted tasks go.
+  const keep = (item: ItemRow) => {
+    if (item.kind !== 'work' || item.task_id === null || !openTaskIds.has(item.task_id)) return false;
+    const start = item.start_at.getTime();
+    const end = item.end_at.getTime();
+    if (item.locked) return true;
+    if (end <= now) return false;
+    if (start <= now) return true;
+    return mode === 'reschedule' && start >= rangeStartAt.getTime();
+  };
+  const kept = currentItems.filter(keep);
+  const fixed: (FixedItem & { id: string; version: number })[] = kept.map((item) => ({
+    id: item.id,
+    version: item.version,
+    taskId: item.task_id,
+    kind: 'work',
+    start: item.start_at.getTime(),
+    end: item.end_at.getTime(),
+    locked: item.locked,
+  }));
 
-  // Unlocked work that already ended is not replanned, but still counts toward its day's limit.
+  // Other work that already started is not replanned: the part before now stays in the plan as a
+  // record and counts toward its day's limit. A block of a finished task cut short ends at now.
+  const pastWork: PastWork[] = currentItems
+    .filter((item) => item.kind === 'work' && !kept.includes(item) && item.start_at.getTime() < now)
+    .map((item) => ({
+      taskId: item.task_id,
+      start: item.start_at.getTime(),
+      end: Math.min(item.end_at.getTime(), now),
+    }));
   const usedMinutes: Record<string, number> = {};
-  for (const item of currentItems) {
-    if (item.kind !== 'work' || item.locked || item.end_at.getTime() > now) continue;
-    const day = localDateOf(tz, item.start_at.getTime());
-    usedMinutes[day] = (usedMinutes[day] ?? 0) + (item.end_at.getTime() - item.start_at.getTime()) / 60000;
+  for (const item of pastWork) {
+    const day = localDateOf(tz, item.start);
+    usedMinutes[day] = (usedMinutes[day] ?? 0) + (item.end - item.start) / 60000;
   }
 
   // Busy time from the user's calendars. All-day events (birthdays, holidays) do not block work.
@@ -280,5 +292,5 @@ export async function loadSchedulerInput(
     )
     .digest('hex');
 
-  return { input, fingerprint: `sha256:${fingerprint}`, rangeStartAt, rangeEndAt, currentItems };
+  return { input, fingerprint: `sha256:${fingerprint}`, rangeStartAt, rangeEndAt, currentItems, pastWork };
 }

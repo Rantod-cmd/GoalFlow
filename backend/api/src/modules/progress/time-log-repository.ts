@@ -77,15 +77,22 @@ export async function findRunningTimer(
   return result.rows[0];
 }
 
-// Stops the running timer now. Duration is rounded to whole minutes.
-export async function stopTimer(c: DbClient, userId: string, id: string): Promise<TimeLogRow | undefined> {
+// Stops the running timer now, or at start + maxMinutes if that is earlier. Duration is rounded
+// to whole minutes.
+export async function stopTimer(
+  c: DbClient,
+  userId: string,
+  id: string,
+  maxMinutes: number,
+): Promise<TimeLogRow | undefined> {
   const result = await c.query<TimeLogRow>(
     `UPDATE time_log
-     SET ended_at = now(),
-         duration_minutes = LEAST(1440, GREATEST(0, round(extract(epoch FROM now() - started_at) / 60)))::int
+     SET ended_at = LEAST(now(), started_at + make_interval(mins => $3)),
+         duration_minutes = GREATEST(0, round(extract(epoch FROM
+           LEAST(now(), started_at + make_interval(mins => $3)) - started_at) / 60))::int
      WHERE user_id = $1 AND id = $2 AND ended_at IS NULL AND voided_at IS NULL
      RETURNING ${COLUMNS}`,
-    [userId, id],
+    [userId, id, maxMinutes],
   );
   return result.rows[0];
 }

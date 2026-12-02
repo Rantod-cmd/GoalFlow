@@ -5,7 +5,7 @@ import { readAsUser, withUserTransaction } from '../../platform/db.ts';
 import { notFound, validationFailed } from '../../platform/errors.ts';
 import { idParam, parseInput } from '../../platform/http.ts';
 import { findUserTimeZone } from '../progress/progress-repository.ts';
-import { listEffectiveItems } from '../scheduling/schedule-repository.ts';
+import { listEffectiveItems, visibleItems } from '../scheduling/schedule-repository.ts';
 import { listSources, refreshSource, type CalendarFetcher } from './calendar-service.ts';
 import { buildPlanIcs } from './export-ics.ts';
 import { CalendarFetchError, fetchIcs, normalizeCalendarUrl } from './fetch-ics.ts';
@@ -100,7 +100,7 @@ export function calendarRoutes({ app, db, auth }: RouteDeps, fetchCalendar: Cale
         const today = localDateOf(tz, Date.now());
         const from = new Date(localToUtc(tz, today, 0));
         const to = new Date(localToUtc(tz, addDays(today, EXPORT_DAYS), 0));
-        const items = await listEffectiveItems(c, request.userId, from, to);
+        const items = visibleItems(await listEffectiveItems(c, request.userId, from, to));
         const dues = await c.query<{ id: string; title: string; due_at: Date }>(
           `SELECT id, title, due_at FROM task
            WHERE user_id = $1 AND deleted_at IS NULL AND due_at IS NOT NULL AND due_at >= $2

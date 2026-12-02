@@ -1,4 +1,10 @@
-import { timeLogCreateSchema, timeLogListQuerySchema, timerStartSchema, voidSchema } from '@goalflow/schemas';
+import {
+  timeLogCreateSchema,
+  timeLogListQuerySchema,
+  timerStartSchema,
+  timerStopSchema,
+  voidSchema,
+} from '@goalflow/schemas';
 import type { RouteDeps } from '../../app.ts';
 import { readAsUser, withUserTransaction } from '../../platform/db.ts';
 import { idParam, parseInput } from '../../platform/http.ts';
@@ -19,7 +25,8 @@ export function timeLogRoutes({ app, db, auth }: RouteDeps) {
   });
 
   app.post('/v1/timers/stop', { preHandler: auth }, async (request) => {
-    return withUserTransaction(db, request.userId, (c) => stopTimer(c, request.userId));
+    const { max_minutes } = parseInput(timerStopSchema, request.body ?? {});
+    return withUserTransaction(db, request.userId, (c) => stopTimer(c, request.userId, max_minutes));
   });
 
   app.get('/v1/time-logs', { preHandler: auth }, async (request) => {

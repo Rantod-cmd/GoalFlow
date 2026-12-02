@@ -86,6 +86,15 @@ describe('behavior learning', () => {
     expect((await client.get('/v1/learning/observations')).json().items).toHaveLength(1);
   });
 
+  it('switching learning does not change the profile version', async () => {
+    const client = await learner();
+    const before = (await client.get('/v1/profile')).json().version;
+    await client.put('/v1/learning/settings', { enabled: false });
+    const after = (await client.get('/v1/profile')).json();
+    expect(after.learning_enabled).toBe(false);
+    expect(after.version).toBe(before);
+  });
+
   it('when disabled: stops learning and suggesting, keeps old data until reset', async () => {
     const client = await learner();
     await finishTask(client, 60, 60);

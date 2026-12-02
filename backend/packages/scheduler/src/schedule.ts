@@ -258,7 +258,11 @@ export function schedule(input: SchedulerInput): SchedulerResult {
       return false;
     }
 
-    const minChunk = Math.max(task.minChunkMinutes ?? profile.slotMinutes, 1);
+    // A minimum chunk longer than a focus block could never be placed, so it is capped at one block.
+    const minChunk = Math.max(
+      Math.min(task.minChunkMinutes ?? profile.slotMinutes, profile.focusBlockMinutes),
+      1,
+    );
     const depsEnd = Math.max(0, ...task.dependsOn.map((d) => finishedAt.get(d) ?? 0));
     const notBefore = Math.max(earliest, task.earliestStartAt ?? 0, depsEnd);
 

@@ -68,10 +68,10 @@ export async function startTimer(
   }
 }
 
-export async function stopTimer(c: DbClient, userId: string) {
+export async function stopTimer(c: DbClient, userId: string, maxMinutes?: number) {
   const running = await repo.findRunningTimer(c, userId, true);
   if (!running) throw new AppError(404, 'no_running_timer', 'No timer is running');
-  return (await repo.stopTimer(c, userId, running.id)) as repo.TimeLogRow;
+  return (await repo.stopTimer(c, userId, running.id, maxMinutes ?? 1440)) as repo.TimeLogRow;
 }
 
 // Adds a finished time log, typed in by hand or recorded offline. Same id again returns the stored log.

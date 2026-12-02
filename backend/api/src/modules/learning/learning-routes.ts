@@ -47,11 +47,13 @@ export function learningRoutes({ app, db, auth }: RouteDeps) {
 
   // Turning learning off stops new observations and suggestions; existing data is kept until
   // the user resets it (Q6, proposed).
+  // The profile version is not changed: this switch is saved on its own, and a bump would make
+  // the rhythm form on the same screen fail with a version conflict on its next save.
   app.put('/v1/learning/settings', { preHandler: auth }, async (request) => {
     const input = parseInput(settingsSchema, request.body);
     return withUserTransaction(db, request.userId, async (c) => {
       const result = await c.query(
-        'UPDATE user_profile SET learning_enabled = $2, version = version + 1 WHERE user_id = $1 RETURNING learning_enabled',
+        'UPDATE user_profile SET learning_enabled = $2 WHERE user_id = $1 RETURNING learning_enabled',
         [request.userId, input.enabled],
       );
       if (result.rowCount === 0) {

@@ -22,6 +22,7 @@ export type ItemRow = {
   task_id: string | null;
   task_title: string | null;
   task_status: string | null;
+  task_deleted: boolean;
   goal_id: string | null;
   goal_type: string | null;
   kind: 'work' | 'break';
@@ -43,7 +44,8 @@ const PLAN_COLUMNS = `id, range_start, range_end, range_start_at, range_end_at, 
   input_fingerprint, scheduler_version, explanation, created_at, decided_at`;
 
 // Task status and goal type come along so the apps can show a goal icon and real completion.
-const ITEM_COLUMNS = `si.id, si.plan_id, si.task_id, t.title AS task_title, t.status AS task_status, t.goal_id,
+const ITEM_COLUMNS = `si.id, si.plan_id, si.task_id, t.title AS task_title, t.status AS task_status,
+  COALESCE(t.deleted_at IS NOT NULL, false) AS task_deleted, t.goal_id,
   (SELECT g.goal_type FROM goal g WHERE g.id = t.goal_id AND g.user_id = si.user_id) AS goal_type,
   si.kind, si.start_at, si.end_at, si.locked, si.over_limit, si.version`;
 
@@ -71,6 +73,24 @@ export async function listEffectiveItems(
     [userId, from, to],
   );
   return result.rows;
+}
+
+// Items to show the user: blocks of deleted tasks are left out.
+export function visibleItems(items: ItemRow[]): ItemRow[] {
+  return items.filter((item) => !item.task_deleted);
+}
+
+// The next work block that has not ended, for a task that is still open.
+export function nextWorkItem(items: ItemRow[], now: number): ItemRow | null {
+  return (
+    items.find(
+      (item) =>
+        item.kind === 'work' &&
+        item.end_at.getTime() > now &&
+        !item.task_deleted &&
+        (item.task_status === 'todo' || item.task_status === 'in_progress'),
+    ) ?? null
+  );
 }
 
 export async function findPlan(

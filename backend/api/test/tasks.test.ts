@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createGoal, createTask, createTestApp, signedInClient, type Client } from './helpers.ts';
 
@@ -143,11 +144,14 @@ describe('dependencies', () => {
     expect(self.statusCode).toBe(422);
   });
 
-  it('refuses unknown or deleted tasks', async () => {
+  it('refuses unknown tasks and ignores deleted ones', async () => {
     const a = await createTask(alice);
     const gone = await createTask(alice);
     await alice.delete(`/v1/tasks/${gone.id}`);
-    const res = await alice.put(`/v1/tasks/${a.id}/dependencies`, { depends_on: [gone.id] });
-    expect(res.statusCode).toBe(422);
+    const unknown = await alice.put(`/v1/tasks/${a.id}/dependencies`, { depends_on: [randomUUID()] });
+    expect(unknown.statusCode).toBe(422);
+    const deleted = await alice.put(`/v1/tasks/${a.id}/dependencies`, { depends_on: [gone.id] });
+    expect(deleted.statusCode).toBe(200);
+    expect(deleted.json().depends_on).toEqual([]);
   });
 });

@@ -42,6 +42,12 @@ export const timerStartSchema = z.strictObject({
   goal_id: z.uuid().nullable().optional(),
 });
 
+// Stops the running timer. A focus timer that ran out while the app was asleep or closed sends
+// its block length, so only that time is recorded, not everything until now.
+export const timerStopSchema = z.strictObject({
+  max_minutes: z.number().int().min(1).max(1440).optional(),
+});
+
 // A finished time log: either start + end, or start + duration.
 export const timeLogCreateSchema = z.strictObject({
   id: z.uuid().optional(),

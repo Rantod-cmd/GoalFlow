@@ -4,7 +4,7 @@ import type { RouteDeps } from '../../app.ts';
 import { readAsUser, withUserTransaction } from '../../platform/db.ts';
 import { idParam, parseInput, requireIfMatch } from '../../platform/http.ts';
 import { findUserTimeZone } from '../progress/progress-repository.ts';
-import { listEffectiveItems } from './schedule-repository.ts';
+import { listEffectiveItems, visibleItems } from './schedule-repository.ts';
 import * as service from './schedule-service.ts';
 
 export function scheduleRoutes({ app, db, auth }: RouteDeps) {
@@ -34,7 +34,7 @@ export function scheduleRoutes({ app, db, auth }: RouteDeps) {
       const tz = await findUserTimeZone(c, request.userId);
       const from = new Date(localToUtc(tz, query.from, 0));
       const to = new Date(localToUtc(tz, addDays(query.to, 1), 0));
-      return { items: await listEffectiveItems(c, request.userId, from, to) };
+      return { items: visibleItems(await listEffectiveItems(c, request.userId, from, to)) };
     });
   });
 

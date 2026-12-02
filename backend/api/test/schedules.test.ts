@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { createTask, createTestApp, signedInClient, type Client } from './helpers.ts';
 import { testEnv } from './env.ts';
+import { withUserTransaction } from '../src/platform/db.ts';
+import { computePlan } from '../src/modules/scheduling/schedule-service.ts';
 
 let t: Awaited<ReturnType<typeof createTestApp>>;
 
@@ -17,11 +19,11 @@ afterAll(async () => {
 // A fixed future week (Mon 2030-01-07 to Fri 2030-01-11) so results do not depend on today's date.
 const WEEK = { range_start: '2030-01-07', range_end: '2030-01-11' };
 
-async function plannerUser(): Promise<Client> {
+async function plannerUser(maxDailyMinutes = 240): Promise<Client> {
   const client = await signedInClient(t);
   await client.put('/v1/profile', {
     timezone: 'Asia/Bangkok',
-    max_daily_work_minutes: 240,
+    max_daily_work_minutes: maxDailyMinutes,
     focus_block_minutes: 50,
     break_minutes: 10,
   });
@@ -311,5 +313,38 @@ describe('review fixes, round 2 (2026-11-29)', () => {
     );
     expect(res.statusCode).toBe(422);
     expect(res.json().errors[0].message).toMatch(/newer plan/);
+  });
+
+  it('planning again during a running block keeps that block and the daily limit', async () => {
+    const client = await plannerUser(120);
+    await createTask(client, { title: 'Long', estimated_minutes: 400 });
+    const first = await generate(client);
+    await client.post(`/v1/schedules/${first.plan.id}/accept`);
+    const me = (await client.get('/v1/me')).json();
+
+    // 09:20 Bangkok on Monday, inside the 09:00-09:50 block.
+    const now = Date.parse('2030-01-07T02:20:00Z');
+    const { items } = await withUserTransaction(t.db, me.id, (c) =>
+      computePlan(c, me.id, { start: WEEK.range_start, end: WEEK.range_end }, 'new', now),
+    );
+    const monday = items.filter((i) => i.kind === 'work' && i.start < Date.parse('2030-01-07T17:00:00Z'));
+    expect(monday[0]).toMatchObject({
+      start: Date.parse('2030-01-07T02:00:00Z'),
+      end: Date.parse('2030-01-07T02:50:00Z'),
+    });
+    const minutes = monday.reduce((sum, i) => sum + (i.end - i.start) / 60000, 0);
+    expect(minutes).toBeLessThanOrEqual(120);
+  });
+
+  it('a locked block of a finished task is not kept in the next plan', async () => {
+    const client = await plannerUser();
+    const task = await createTask(client, { title: 'Pinned', estimated_minutes: 50 });
+    const first = await generate(client);
+    await client.post(`/v1/schedules/${first.plan.id}/accept`);
+    await client.patch(`/v1/schedule-items/${workItems(first.items)[0]!.id}`, { locked: true }, 1);
+    await client.patch(`/v1/tasks/${task.id}`, { status: 'done' }, 1);
+
+    const fresh = await generate(client, 'new');
+    expect(workItems(fresh.items).filter((i) => i.task_title === 'Pinned')).toEqual([]);
   });
 });

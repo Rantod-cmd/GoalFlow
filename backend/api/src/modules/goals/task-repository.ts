@@ -49,7 +49,8 @@ const COLUMNS = `t.id, t.goal_id, t.milestone_id, t.parent_task_id, t.title, t.d
   t.priority, t.estimated_minutes, t.splittable, t.min_chunk_minutes, t.earliest_start_at, t.due_at, t.origin,
   t.completed_at, t.ai_result_id, t.version, t.created_at, t.updated_at, t.deleted_at,
   COALESCE((SELECT array_agg(d.depends_on_task_id ORDER BY d.depends_on_task_id)
-            FROM task_dependency d WHERE d.task_id = t.id), '{}') AS depends_on`;
+            FROM task_dependency d JOIN task p ON p.id = d.depends_on_task_id
+            WHERE d.task_id = t.id AND p.deleted_at IS NULL), '{}') AS depends_on`;
 
 export async function listTasks(
   c: DbClient,
@@ -205,16 +206,22 @@ export async function listDependencyEdges(c: DbClient, userId: string) {
   return result.rows;
 }
 
-export async function countExistingTasks(c: DbClient, userId: string, ids: string[]): Promise<number> {
-  const result = await c.query<{ count: number }>(
-    'SELECT count(*)::int AS count FROM task WHERE user_id = $1 AND id = ANY($2::uuid[]) AND deleted_at IS NULL',
+// Of the given ids, which tasks exist and which of those are deleted.
+export async function findTaskStates(c: DbClient, userId: string, ids: string[]) {
+  const result = await c.query<{ id: string; deleted: boolean }>(
+    'SELECT id, deleted_at IS NOT NULL AS deleted FROM task WHERE user_id = $1 AND id = ANY($2::uuid[])',
     [userId, ids],
   );
-  return result.rows[0]?.count ?? 0;
+  return result.rows;
 }
 
+// Links to deleted tasks are kept, so restoring a deleted prerequisite brings its link back.
 export async function replaceDependencies(c: DbClient, userId: string, taskId: string, dependsOn: string[]) {
-  await c.query('DELETE FROM task_dependency WHERE user_id = $1 AND task_id = $2', [userId, taskId]);
+  await c.query(
+    `DELETE FROM task_dependency d USING task p
+     WHERE d.user_id = $1 AND d.task_id = $2 AND p.id = d.depends_on_task_id AND p.deleted_at IS NULL`,
+    [userId, taskId],
+  );
   for (const dependsOnId of dependsOn) {
     await c.query('INSERT INTO task_dependency (user_id, task_id, depends_on_task_id) VALUES ($1, $2, $3)', [
       userId,

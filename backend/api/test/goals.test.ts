@@ -203,6 +203,27 @@ describe('cross-account access through the API', () => {
     ).toBe(422);
   });
 
+  it('a deleted prerequisite drops out of depends_on and does not block later edits', async () => {
+    const first = await createTask(alice);
+    const second = await createTask(alice);
+    const waiting = await createTask(alice);
+    await alice.put(`/v1/tasks/${waiting.id}/dependencies`, { depends_on: [first.id] });
+    await alice.delete(`/v1/tasks/${first.id}`);
+
+    expect((await alice.get(`/v1/tasks/${waiting.id}`)).json().depends_on).toEqual([]);
+    // A screen with old data still sends the deleted id.
+    const res = await alice.put(`/v1/tasks/${waiting.id}/dependencies`, {
+      depends_on: [first.id, second.id],
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().depends_on).toEqual([second.id]);
+
+    await alice.post(`/v1/tasks/${first.id}/restore`);
+    expect((await alice.get(`/v1/tasks/${waiting.id}`)).json().depends_on.sort()).toEqual(
+      [first.id, second.id].sort(),
+    );
+  });
+
   it("cannot depend on another user's task", async () => {
     const aliceTask = await createTask(alice);
     const bobTask = await createTask(bob);

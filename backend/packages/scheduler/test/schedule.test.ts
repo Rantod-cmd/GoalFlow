@@ -111,6 +111,13 @@ describe('schedule', () => {
     ]);
   });
 
+  it('still plans a task whose minimum chunk is longer than a focus block', () => {
+    const result = schedule(input({ tasks: [task('a', { estimatedMinutes: 120, minChunkMinutes: 60 })] }));
+    const minutes = work(result).reduce((sum, i) => sum + (i.end - i.start) / 60000, 0);
+    expect(minutes).toBe(120);
+    expect(result.issues).toEqual([]);
+  });
+
   it('never exceeds the daily limit; the rest moves to the next day', () => {
     const result = schedule(input({ tasks: [task('a', { estimatedMinutes: 300 })] }));
     const monday = work(result).filter((i) => i.start < at('2026-12-01', '00:00'));

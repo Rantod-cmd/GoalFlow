@@ -161,19 +161,19 @@ export function taskRoutes({ app, db, auth }: RouteDeps) {
   app.put('/v1/tasks/:id/dependencies', { preHandler: auth }, async (request) => {
     const id = idParam(request);
     const input = parseInput(taskDependenciesSchema, request.body);
-    const dependsOn = [...new Set(input.depends_on)];
+    const requested = [...new Set(input.depends_on)];
 
     // withUserTransaction runs one write per user at a time, so two requests cannot build a loop together.
     return withUserTransaction(db, request.userId, async (c) => {
       const task = await tasks.findTask(c, request.userId, id);
       if (!task) throw notFound();
 
-      if (
-        dependsOn.length > 0 &&
-        (await tasks.countExistingTasks(c, request.userId, dependsOn)) !== dependsOn.length
-      ) {
+      // A deleted task in the list (sent by a screen with old data) is ignored, not an error.
+      const states = requested.length > 0 ? await tasks.findTaskStates(c, request.userId, requested) : [];
+      if (states.length !== requested.length) {
         throw validationFailed([{ path: 'depends_on', message: 'One or more tasks not found' }]);
       }
+      const dependsOn = states.filter((s) => !s.deleted).map((s) => s.id);
 
       const edges = await tasks.listDependencyEdges(c, request.userId);
       if (wouldCreateCycle(edges, id, dependsOn)) {

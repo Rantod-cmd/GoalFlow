@@ -1,5 +1,7 @@
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withUserTransaction } from '../src/platform/db.ts';
+import { testEnv } from './env.ts';
 import { createGoal, createTask, createTestApp, signedInClient, type Client } from './helpers.ts';
 
 let t: Awaited<ReturnType<typeof createTestApp>>;
@@ -56,6 +58,20 @@ describe('focus timer', () => {
     const res = await alice.post('/v1/timers/stop');
     expect(res.statusCode).toBe(404);
     expect(res.json().code).toBe('no_running_timer');
+  });
+
+  it('a timer stopped after its focus block ran out records only the block', async () => {
+    const started = (await alice.post('/v1/timers/start', {})).json();
+    const owner = new pg.Client({ connectionString: testEnv().migrationUrl });
+    await owner.connect();
+    await owner.query("UPDATE time_log SET started_at = now() - interval '3 hours' WHERE id = $1", [
+      started.id,
+    ]);
+    await owner.end();
+    const stopped = await alice.post('/v1/timers/stop', { max_minutes: 50 });
+    expect(stopped.statusCode).toBe(200);
+    expect(stopped.json().duration_minutes).toBe(50);
+    expect(Date.parse(stopped.json().ended_at) - Date.parse(stopped.json().started_at)).toBe(50 * 60_000);
   });
 
   it('a finished log cannot be changed, even with direct SQL', async () => {
