@@ -43,22 +43,36 @@ function deviceIdFor(folder: string, account: string): string {
   return created;
 }
 
+// How long to wait before registration attempt `attempt + 1`: 5 s, doubling, at most 5 minutes.
+export function registrationRetryDelay(attempt: number): number {
+  return Math.min(5_000 * 2 ** attempt, 300_000);
+}
+
+// Waits `ms`, or less if `signal` is aborted first.
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve();
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done, { once: true });
+    function done() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    }
+  });
+}
+
 // Runs the local AI worker (A3) while someone is signed in: registers this PC as a device, then
-// claims queued jobs and runs them on Ollama. The page hands over a fresh access token whenever
-// Supabase refreshes it; the token is kept only in memory.
+// claims queued jobs and runs them on Ollama. A failed registration (no network, API down) is
+// retried with a growing delay until it works, the account changes, or the app quits. The page
+// hands over a fresh access token whenever Supabase refreshes it; the token is kept only in memory.
 export function createWorkerHost(options: Options) {
   let token: string | null = null;
   let account: string | null = null;
   let stop: AbortController | null = null;
 
-  async function start(forAccount: string) {
-    stop?.abort();
-    const controller = new AbortController();
-    stop = controller;
-    options.onState('starting');
-
-    const deviceId = deviceIdFor(options.dataFolder, forAccount);
-    const register = await fetch(`${options.apiUrl}/v1/devices`, {
+  async function registerDevice(deviceId: string): Promise<boolean> {
+    const response = await fetch(`${options.apiUrl}/v1/devices`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -68,9 +82,23 @@ export function createWorkerHost(options: Options) {
         local_llm_capable: true,
       }),
     }).catch(() => null);
-    if (!register || !register.ok) {
+    return response !== null && response.ok;
+  }
+
+  async function start(forAccount: string) {
+    stop?.abort();
+    const controller = new AbortController();
+    stop = controller;
+    options.onState('starting');
+
+    const deviceId = deviceIdFor(options.dataFolder, forAccount);
+    for (let attempt = 0; ; attempt++) {
+      const registered = await registerDevice(deviceId);
+      if (controller.signal.aborted) return;
+      if (registered) break;
       options.onState('error');
-      return;
+      await sleep(registrationRetryDelay(attempt), controller.signal);
+      if (controller.signal.aborted) return;
     }
 
     const provider = ollamaProvider({ model: options.model });

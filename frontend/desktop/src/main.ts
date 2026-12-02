@@ -48,6 +48,8 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let mainWindow: BrowserWindow | null = null;
+let splashWindow: BrowserWindow | null = null;
+let quitting = false;
 let workerState: WorkerState = 'signed_out';
 
 function webFolder(): string {
@@ -129,7 +131,10 @@ function createWindow() {
     webPreferences: hardenedWebPreferences(join(__dirname, 'preload.cjs')),
   });
 
-  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  mainWindow.once('ready-to-show', () => {
+    mainWindow?.show();
+    closeSplash();
+  });
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -147,33 +152,89 @@ function createWindow() {
   void mainWindow.loadURL(devServerUrl ?? `${APP_ORIGIN}/`);
 }
 
+// A plain page with the current startup step. No scripts; the page is reloaded for each step.
+function splashHtml(step: string): string {
+  const text = step.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  return `<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>GoalFlow</title><style>
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center;
+  align-items: center; font-family: 'Segoe UI', sans-serif; background: #ffffff; color: #1f2937; }
+h1 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
+p { font-size: 13px; color: #4b5563; margin: 0; }
+</style></head><body><h1>Starting GoalFlow…</h1><p role="status">${text}</p></body></html>`;
+}
+
+// Small window shown while local mode starts the database and the API, which can take minutes.
+function showSplash(step: string) {
+  if (!splashWindow) {
+    splashWindow = new BrowserWindow({
+      width: 360,
+      height: 160,
+      resizable: false,
+      maximizable: false,
+      minimizable: false,
+      backgroundColor: '#ffffff',
+      title: 'GoalFlow',
+      ...(app.isPackaged ? {} : { icon: join(__dirname, '..', 'build', 'icon.png') }),
+      webPreferences: { ...hardenedWebPreferences(''), preload: undefined },
+    });
+    splashWindow.on('closed', () => {
+      splashWindow = null;
+    });
+    splashWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    splashWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+  }
+  void splashWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(splashHtml(step))}`);
+}
+
+function closeSplash() {
+  splashWindow?.close();
+  splashWindow = null;
+}
+
 const LOCAL_SERVER_PROBLEMS = {
   docker:
     'GoalFlow could not start its database. Start Docker Desktop, wait until it is running, then open GoalFlow again.',
   database: 'GoalFlow could not prepare its database. Restart Docker Desktop, then open GoalFlow again.',
-  api: 'GoalFlow could not start its local server. Close any other program using port 3000, then open GoalFlow again.',
+  api: 'GoalFlow could not start its local server. Restart your PC, then open GoalFlow again.',
+  port: 'Another program is using port 3000, so GoalFlow cannot start its local server. Close that program (or restart your PC), then open GoalFlow again.',
 };
 
-// Local mode: starts the database and the API on this PC before the window opens.
-async function startLocalServerIfNeeded() {
-  if (!__LOCAL_SERVER__ || !app.isPackaged) return;
+const LOCAL_SERVER_STOPPED =
+  'The GoalFlow local server stopped and could not be restarted. Your changes may not be saved. Close GoalFlow and open it again.';
+
+// Local mode: starts the database and the API on this PC before the main window opens. Returns
+// false when the app cannot work and should quit.
+async function startLocalServerIfNeeded(): Promise<boolean> {
+  if (!__LOCAL_SERVER__ || !app.isPackaged) return true;
+  showSplash('Checking the local server');
   const result = await ensureLocalServer({
     resourcesDir: join(process.resourcesPath, 'api'),
     apiUrl: __API_URL__,
     supabaseUrl: __SUPABASE_URL__,
     databaseUrl: __LOCAL_DATABASE_URL__,
     migrationDatabaseUrl: __LOCAL_MIGRATION_DATABASE_URL__,
+    stateFile: join(app.getPath('userData'), 'local-api.json'),
     log: (message) => console.log(`[local server] ${message}`),
+    onStep: (step) => {
+      if (splashWindow) showSplash(step);
+    },
+    onApiFailed: () => dialog.showErrorBox('GoalFlow', LOCAL_SERVER_STOPPED),
   });
-  if (!result.ok) dialog.showErrorBox('GoalFlow', LOCAL_SERVER_PROBLEMS[result.reason]);
+  if (result.ok) return true;
+  if (quitting) return false;
+  dialog.showErrorBox('GoalFlow', LOCAL_SERVER_PROBLEMS[result.reason]);
+  return false;
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWindow?.isMinimized()) mainWindow.restore();
-    mainWindow?.focus();
+    const window = mainWindow ?? splashWindow;
+    if (window?.isMinimized()) window.restore();
+    window?.focus();
   });
 
   void app.whenReady().then(async () => {
@@ -184,12 +245,19 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionCheckHandler((_wc, permission) => isAllowedPermission(permission));
     if (!devServerUrl) serveBuiltApp();
     registerIpc();
-    await startLocalServerIfNeeded();
+    if (!(await startLocalServerIfNeeded())) {
+      closeSplash();
+      app.quit();
+      return;
+    }
     createWindow();
     // Only short status lines are logged; no user data.
     startAutoUpdate((message) => console.log(`[updater] ${message}`));
   });
 
+  app.on('before-quit', () => {
+    quitting = true;
+  });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => stopLocalServer());
 }
