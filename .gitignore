@@ -24,3 +24,6 @@ spikes/**/results/
 # The owner's original logo file; the app uses frontend/assets/brand/logo-source.png.
 GoFlow Growth Analytics Logo.png
 docs/
+
+# Spike lockfiles are not published; run npm install in a spike folder to create one.
+frontend/spikes/**/package-lock.json

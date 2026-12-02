@@ -21,7 +21,7 @@ Status: **done, 2026-11-22.** Validator tests pass (6/6). Electron window opens 
    ```
 3. Benchmark (7 goals, English and Thai, 3 runs each):
    ```
-   cd spikes/s1-electron-ollama
+   cd frontend/spikes/s1-electron-ollama
    npm install
    npm run bench -- qwen2.5:3b llama3.2:3b
    ```
@@ -74,7 +74,7 @@ conflict, same-change no-conflict, pull cursor). `tsc` clean, Android bundle exp
 
 1. On the PC, start the stub API (no auth, LAN only — stop it when done):
    ```
-   cd spikes/s2-expo-offline
+   cd frontend/spikes/s2-expo-offline
    npm install
    npm run stub-api
    ```
