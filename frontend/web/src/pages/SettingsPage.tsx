@@ -1,5 +1,6 @@
 import {
   CalendarClock,
+  CalendarDays,
   CalendarOff,
   Clock,
   Database,
@@ -13,6 +14,7 @@ import { strings } from '../strings.ts';
 import { AppearanceSection } from './settings/AppearanceSection.tsx';
 import { AutomationSection } from './settings/AutomationSection.tsx';
 import { AvailabilitySection, ExceptionsSection } from './settings/AvailabilitySection.tsx';
+import { CalendarSection } from './settings/CalendarSection.tsx';
 import { DataSection } from './settings/DataSection.tsx';
 import { LearningSection } from './settings/LearningSection.tsx';
 import { ProfileSection } from './settings/ProfileSection.tsx';
@@ -24,6 +26,7 @@ const SECTIONS: { id: string; label: string; Icon: LucideIcon; needsProfile: boo
   { id: 'rhythm', label: s.profileTitle, Icon: Clock, needsProfile: false },
   { id: 'availability', label: s.availabilityTitle, Icon: CalendarClock, needsProfile: true },
   { id: 'exceptions', label: s.exceptionsTitle, Icon: CalendarOff, needsProfile: true },
+  { id: 'calendar', label: strings.calendar.title, Icon: CalendarDays, needsProfile: true },
   { id: 'learning', label: s.learningTitle, Icon: GraduationCap, needsProfile: true },
   { id: 'automation', label: s.automationTitle, Icon: Wand2, needsProfile: true },
   { id: 'data', label: s.dataTitle, Icon: Database, needsProfile: false },
@@ -89,6 +92,7 @@ export function SettingsPage() {
             <>
               <AvailabilitySection />
               <ExceptionsSection />
+              <CalendarSection />
               <LearningSection profileReady={profileReady} />
               <AutomationSection />
             </>

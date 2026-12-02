@@ -31,11 +31,11 @@ export async function createTestAuth() {
   return { getKey, signToken };
 }
 
-export async function createTestApp() {
+export async function createTestApp(extra: { fetchCalendar?: (url: string) => Promise<string> } = {}) {
   const db = createDb(testEnv().apiUrl);
   const auth = await createTestAuth();
   const verifyToken = createTokenVerifier({ getKey: auth.getKey, issuer: ISSUER, audience: AUDIENCE });
-  const app = await buildApp({ db, verifyToken, logLevel: 'silent' });
+  const app = await buildApp({ db, verifyToken, logLevel: 'silent', ...extra });
   return { app, db, ...auth };
 }
 

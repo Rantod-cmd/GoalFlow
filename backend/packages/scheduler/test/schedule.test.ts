@@ -119,6 +119,20 @@ describe('schedule', () => {
     expect(work(result).some((i) => i.start >= at('2026-12-01', '09:00'))).toBe(true);
   });
 
+  it('never plans over busy time from a calendar, and keeps breaks around it', () => {
+    const meeting = { start: at('2026-11-30', '09:30'), end: at('2026-11-30', '11:00') };
+    const result = schedule(
+      input({ rangeEnd: '2026-11-30', busy: [meeting], tasks: [task('a', { estimatedMinutes: 100 })] }),
+    );
+    const blocks = work(result);
+    expect(blocks.every((b) => b.end <= meeting.start || b.start >= meeting.end)).toBe(true);
+    expect(blocks.map((i) => [hhmm(i.start), hhmm(i.end)])).toEqual([
+      ['09:00', '09:30'],
+      ['11:00', '11:50'],
+      ['12:00', '12:20'],
+    ]);
+  });
+
   it('reports what cannot fit instead of adding hours', () => {
     const result = schedule(input({ rangeEnd: '2026-11-30', tasks: [task('a', { estimatedMinutes: 600 })] }));
     expect(result.issues).toContainEqual({

@@ -205,6 +205,15 @@ export async function loadSchedulerInput(
     usedMinutes[day] = (usedMinutes[day] ?? 0) + (item.end_at.getTime() - item.start_at.getTime()) / 60000;
   }
 
+  // Busy time from the user's calendars. All-day events (birthdays, holidays) do not block work.
+  const busy = await c.query<{ starts_at: Date; ends_at: Date }>(
+    `SELECT starts_at, ends_at FROM calendar_busy
+     WHERE user_id = $1 AND NOT all_day AND ends_at > $2 AND starts_at < $3
+     ORDER BY starts_at, ends_at`,
+    [userId, rangeStartAt, rangeEndAt],
+  );
+  const busyIntervals = busy.rows.map((b) => ({ start: b.starts_at.getTime(), end: b.ends_at.getTime() }));
+
   const schedulerTasks: SchedulerTask[] = plannable.map((t) => ({
     id: t.id,
     status: t.status,
@@ -249,6 +258,7 @@ export async function loadSchedulerInput(
     tasks: schedulerTasks,
     fixed: fixed.map(({ id: _id, version: _version, ...item }) => item),
     usedMinutes,
+    busy: busyIntervals,
   };
 
   const fingerprint = createHash('sha256')
@@ -263,6 +273,9 @@ export async function loadSchedulerInput(
         // All current items, not only the kept ones: which items are kept depends on the clock,
         // and the fingerprint must not change just because time passed.
         current: currentItems.map((item) => [item.id, item.version]),
+        // The busy times themselves, not row ids: a calendar refresh that finds the same events
+        // must not make an open proposal look out of date.
+        busy: busyIntervals.map((b) => [b.start, b.end]),
       }),
     )
     .digest('hex');

@@ -71,6 +71,22 @@ export async function apiRequest<T>(
   return data as T;
 }
 
+// Downloads a non-JSON response (for example an .ics file) as text.
+export async function apiText(path: string): Promise<string> {
+  if (isPreviewMode) return (await fakeRequest('GET', path, undefined)) as string;
+  const token = await accessToken();
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ApiError(0, 'network', 'Network request failed');
+  }
+  if (!response.ok) throw new ApiError(response.status, 'unknown', 'Request failed');
+  return response.text();
+}
+
 export const api = {
   get: <T>(path: string) => apiRequest<T>('GET', path),
   post: <T>(path: string, body: unknown = {}) => apiRequest<T>('POST', path, body),

@@ -249,6 +249,43 @@ export const strings = {
     stale: 'A session was already logged for that day, or the goal changed. Nothing was added.',
   },
 
+  calendar: {
+    title: 'Calendars',
+    intro:
+      'GoalFlow reads busy times from your calendars and never plans work over them. It only reads; it never changes your calendar. All-day events do not block work.',
+    addTitle: 'Add a calendar',
+    name: 'Name',
+    namePlaceholder: 'Work',
+    url: 'Private iCal address',
+    urlHint:
+      'Google Calendar: Settings \u2192 your calendar \u2192 Integrate calendar \u2192 "Secret address in iCal format". Outlook: Settings \u2192 Shared calendars \u2192 Publish \u2192 ICS link. Treat it like a password.',
+    add: 'Add calendar',
+    adding: 'Reading the calendar\u2026',
+    added: (count: number) =>
+      `Calendar added. ${count} ${count === 1 ? 'event' : 'events'} in the next 60 days.`,
+    synced: (count: number) =>
+      `${count} ${count === 1 ? 'event' : 'events'} in the next 60 days \u00b7 updates every 15 minutes`,
+    notSynced: 'Not read yet',
+    errors: {
+      unreachable: 'Could not read this calendar. Check the address, or try again later.',
+      not_calendar: 'This address does not return a calendar. Use the iCal address.',
+      too_large: 'This calendar is too large to read (over 5 MB).',
+      blocked_address: 'This address points to a private network and cannot be used.',
+      invalid_address: 'This is not a valid calendar address.',
+    } as Record<string, string>,
+    refresh: (name: string) => `Read "${name}" again`,
+    remove: (name: string) => `Remove "${name}"`,
+    removeConfirm: (name: string) => `Remove the calendar "${name}"? Its busy times stop blocking your plan.`,
+    exportTitle: 'Show GoalFlow in your calendar',
+    exportIntro:
+      'Download your planned focus blocks (next 60 days) and due dates as a calendar file. In Google Calendar: Settings \u2192 Import & export \u2192 Import. Import it again after the plan changes.',
+    export: 'Download plan for calendar (.ics)',
+    exporting: 'Preparing\u2026',
+    exported: 'Calendar file downloaded. Import it into your calendar app.',
+    busyTitle: 'From your calendar',
+    allDay: 'All day',
+  },
+
   account: {
     pendingTitle: 'Your account will be deleted',
     pendingBody: (day: string) =>

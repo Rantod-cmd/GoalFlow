@@ -47,6 +47,7 @@ function answerGets(profileMissing: boolean) {
     if (path === '/v1/automation-permissions') return { auto_reschedule_enabled: false, horizon_days: 7 };
     if (path.startsWith('/v1/audit-events')) return { items: [] };
     if (path === '/v1/me') return { id: 'u1', status: 'active', erase_after: null };
+    if (path === '/v1/calendars') return { items: [] };
     if (path === '/v1/me/export') return { format: 'goalflow-export', version: 1, data: {} };
     throw new Error(path);
   });

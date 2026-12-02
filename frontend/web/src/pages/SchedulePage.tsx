@@ -6,6 +6,7 @@ import { api, ApiError, errorMessage } from '../lib/api.ts';
 import { addDays, formatDay, formatDayShort, formatMinutes, formatTime, localDate } from '../lib/time.ts';
 import type { ScheduleItem } from '../lib/types.ts';
 import { strings } from '../strings.ts';
+import { CalendarBusyList, type BusyEvent } from './schedule/CalendarBusyList.tsx';
 import { PlanExplanation } from './schedule/PlanExplanation.tsx';
 import { Timeline } from './today/Timeline.tsx';
 
@@ -48,6 +49,7 @@ export function SchedulePage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [calendarBusy, setCalendarBusy] = useState<BusyEvent[]>([]);
 
   const today = timeZone ? localDate(Date.now(), timeZone) : null;
   const days = today ? Array.from({ length: DAYS }, (_, i) => addDays(today, i)) : [];
@@ -58,6 +60,15 @@ export function SchedulePage() {
       `/v1/schedules?from=${from}&to=${addDays(from, DAYS - 1)}`,
     );
     setCurrent(result.items);
+    // Busy times from the user's calendars are extra information; the page works without them.
+    try {
+      const busy = await api.get<{ items: BusyEvent[] }>(
+        `/v1/calendar/busy?from=${from}&to=${addDays(from, DAYS - 1)}`,
+      );
+      setCalendarBusy(busy.items);
+    } catch {
+      setCalendarBusy([]);
+    }
   }, []);
 
   const load = useCallback(async () => {
@@ -266,6 +277,7 @@ export function SchedulePage() {
           {dayItems.length === 0 && (
             <p className="muted day-empty">{shown.length === 0 && !proposal ? s.noPlan : s.dayEmpty}</p>
           )}
+          <CalendarBusyList events={calendarBusy} day={day} timeZone={timeZone} />
         </section>
 
         {!proposal && dayItems.some((i) => i.kind === 'work') && (

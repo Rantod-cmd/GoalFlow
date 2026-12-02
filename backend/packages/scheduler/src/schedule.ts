@@ -52,6 +52,8 @@ export type SchedulerInput = {
   // Work minutes already planned earlier on a local date (before now). They count toward that
   // day's limit, so replanning in the afternoon cannot add a second full day of work.
   usedMinutes?: Record<string, number>;
+  // Busy time from the user's own calendars (UTC instants). Never planned over.
+  busy?: Interval[];
 };
 
 export type PlanItem = {
@@ -113,8 +115,10 @@ export function schedule(input: SchedulerInput): SchedulerResult {
       },
       date,
     );
+    let withoutBusy = free;
+    for (const busy of input.busy ?? []) withoutBusy = subtract(withoutBusy, busy);
     // The past is removed only after fixed items are placed, so an item already under way can stay.
-    days.set(date, { free, workMinutes: input.usedMinutes?.[date] ?? 0 });
+    days.set(date, { free: withoutBusy, workMinutes: input.usedMinutes?.[date] ?? 0 });
   }
 
   const reserve = (start: number, end: number) => {

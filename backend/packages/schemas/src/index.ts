@@ -28,3 +28,4 @@ export * from './profile.ts';
 export * from './progress.ts';
 export * from './schedule.ts';
 export * from './ai.ts';
+export * from './calendar.ts';

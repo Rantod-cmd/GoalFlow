@@ -19,6 +19,7 @@ import { dashboardRoutes } from './modules/dashboard/dashboard-routes.ts';
 import { aiRoutes } from './modules/ai/ai-routes.ts';
 import { learningRoutes } from './modules/learning/learning-routes.ts';
 import { automationRoutes } from './modules/automation/automation-routes.ts';
+import { calendarRoutes } from './modules/calendar/calendar-routes.ts';
 
 export type AppDeps = {
   db: Db;
@@ -28,6 +29,8 @@ export type AppDeps = {
   corsOrigins?: string[];
   // Trusted proxies in front of the API, so request.ip is the client and not the proxy.
   trustProxyHops?: number;
+  // Tests only: reads calendar files without the network.
+  fetchCalendar?: (url: string) => Promise<string>;
 };
 
 // What every route module receives: the app, the database, and the sign-in check.
@@ -77,6 +80,7 @@ export async function buildApp(deps: AppDeps) {
   aiRoutes(routeDeps);
   learningRoutes(routeDeps);
   automationRoutes(routeDeps);
+  calendarRoutes(routeDeps, deps.fetchCalendar);
 
   return app;
 }

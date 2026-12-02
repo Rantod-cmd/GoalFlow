@@ -22,6 +22,7 @@
     "@goalflow/scheduler": "workspace:*",
     "@goalflow/schemas": "workspace:*",
     "fastify": "^5.12.8",
+    "ical.js": "^2.2.1",
     "jose": "^6.2.18",
     "pg": "^8.23.1",
     "zod": "^4.6.7"

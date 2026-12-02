@@ -12,6 +12,24 @@ let nextId = 1;
 const newId = () => `preview-${nextId++}`;
 
 const state = {
+  calendars: [
+    {
+      id: 'cal1',
+      version: 1,
+      name: 'Work',
+      last_synced_at: new Date().toISOString(),
+      last_error: null,
+      event_count: 23,
+    },
+    {
+      id: 'cal2',
+      version: 1,
+      name: 'Personal',
+      last_synced_at: new Date().toISOString(),
+      last_error: 'unreachable',
+      event_count: 4,
+    },
+  ] as Row[],
   me: { id: 'preview-user', status: 'active', erase_after: null as string | null },
   profile: {
     timezone: 'Asia/Bangkok',
@@ -264,6 +282,45 @@ export async function fakeRequest(method: string, path: string, body?: unknown):
   }
   if (method === 'POST' && route === '/v1/timers/stop') return {};
 
+  if (route === '/v1/calendars' && method === 'GET') return { items: state.calendars };
+  if (route === '/v1/calendars' && method === 'POST') {
+    const source = {
+      id: newId(),
+      version: 1,
+      name: input.name,
+      last_synced_at: new Date().toISOString(),
+      last_error: null,
+      event_count: 12,
+    };
+    state.calendars.push(source as Row);
+    return source;
+  }
+  if (route?.startsWith('/v1/calendars/')) {
+    const found = state.calendars.find((c) => route.includes(c.id));
+    if (route.endsWith('/refresh')) return found;
+    state.calendars = state.calendars.filter((c) => c !== found);
+    return { deleted: true };
+  }
+  if (route === '/v1/calendar/busy') {
+    const today = new Date();
+    const at = (h: number, m: number) => {
+      const d = new Date(today);
+      d.setHours(h, m, 0, 0);
+      return d.toISOString();
+    };
+    return {
+      items: [
+        {
+          starts_at: at(14, 0),
+          ends_at: at(15, 0),
+          title: 'Supervisor meeting',
+          all_day: false,
+          calendar: 'Work',
+        },
+      ],
+    };
+  }
+  if (route === '/v1/calendar/plan.ics') return ['BEGIN:VCALENDAR', 'END:VCALENDAR', ''].join('\r\n');
   if (route === '/v1/me') return state.me;
   if (route === '/v1/me/export') return { format: 'goalflow-export', version: 1, data: { goal: [] } };
   if (route === '/v1/me/deletion') {

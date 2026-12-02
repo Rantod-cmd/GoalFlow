@@ -1412,6 +1412,28 @@ main:focus {
   font-weight: 500;
 }
 
+/* Calendars */
+.row.calendar-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-xs);
+}
+
+.calendar-sources {
+  margin-bottom: var(--space-md);
+}
+
+.job-status.calendar-error {
+  color: var(--color-danger);
+}
+
+.calendar-busy {
+  margin-top: var(--space-lg);
+}
+
+.row.calendar-busy-row {
+  grid-template-columns: 7.5em minmax(0, 1fr);
+}
+
 /* Schedule */
 .schedule-actions {
   display: flex;

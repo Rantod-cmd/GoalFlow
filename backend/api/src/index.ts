@@ -3,6 +3,7 @@ import { loadConfig } from './config.ts';
 import { createTokenVerifier, remoteKeys } from './platform/auth.ts';
 import { createDb } from './platform/db.ts';
 import { runRetention, supabaseAuthDeleter } from './modules/identity/retention.ts';
+import { refreshDueSources } from './modules/calendar/calendar-service.ts';
 
 const config = loadConfig();
 const db = createDb(config.databaseUrl);
@@ -37,8 +38,18 @@ const retentionTimer = setInterval(() => void retention(), RETENTION_INTERVAL_MS
 retentionTimer.unref();
 void retention();
 
+// Calendars are read again when they are 15 minutes old; checked every 5 minutes.
+const CALENDAR_INTERVAL_MS = 5 * 60 * 1000;
+const calendarTimer = setInterval(() => {
+  refreshDueSources(db, (msg) => app.log.warn(msg)).catch((err) =>
+    app.log.error({ err }, 'calendar refresh failed'),
+  );
+}, CALENDAR_INTERVAL_MS);
+calendarTimer.unref();
+
 async function shutdown() {
   clearInterval(retentionTimer);
+  clearInterval(calendarTimer);
   await app.close();
   await db.end();
   process.exit(0);
