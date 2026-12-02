@@ -6,7 +6,8 @@ import { Button } from '../components/ui.tsx';
 import { BrandMark } from '../layout/AppShell.tsx';
 import { api, errorMessage } from '../lib/api.ts';
 import { downloadMyData } from '../lib/download.ts';
-import { formatDay } from '../lib/time.ts';
+import { COMPUTER_TIME_ZONE } from '../lib/profile.ts';
+import { formatDay, localDate } from '../lib/time.ts';
 import { strings } from '../strings.ts';
 
 const s = strings.account;
@@ -38,7 +39,9 @@ export function PendingDeletionPage({ eraseAfter }: { eraseAfter: string | null 
     }
   }
 
-  const day = eraseAfter ? formatDay(eraseAfter.slice(0, 10)) : '';
+  // The API does not serve the profile to an account waiting for deletion, so the computer's
+  // time zone is used for the date.
+  const day = eraseAfter ? formatDay(localDate(eraseAfter, COMPUTER_TIME_ZONE)) : '';
   return (
     <div className="signin is-single">
       <main className="signin-panel">

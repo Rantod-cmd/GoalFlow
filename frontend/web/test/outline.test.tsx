@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -108,6 +108,46 @@ describe('Goal outline', () => {
     put.mockResolvedValue({});
     await userEvent.click(screen.getByRole('checkbox', { name: 'Outline chapter' }));
     expect(put).toHaveBeenCalledWith('/v1/tasks/notes/dependencies', { depends_on: ['outline'] });
+  });
+
+  it('keeps the boxes disabled while a change is saving', async () => {
+    renderGoal();
+    await userEvent.click(await screen.findByRole('button', { name: 'Details for "Literature notes"' }));
+    let finish: (value: unknown) => void = () => {};
+    put.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Outline chapter' }));
+    expect(screen.getByRole('checkbox', { name: 'Draft chapter' })).toBeDisabled();
+    expect(put).toHaveBeenCalledTimes(1);
+    finish({});
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Draft chapter' })).toBeEnabled());
+  });
+
+  it('does not send prerequisites that can no longer be chosen', async () => {
+    tasks[3] = task('notes', 'Literature notes', { depends_on: ['deleted-task'] });
+    try {
+      renderGoal();
+      await userEvent.click(await screen.findByRole('button', { name: 'Details for "Literature notes"' }));
+      put.mockResolvedValue({});
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Outline chapter' }));
+      expect(put).toHaveBeenCalledWith('/v1/tasks/notes/dependencies', { depends_on: ['outline'] });
+    } finally {
+      tasks[3] = task('notes', 'Literature notes');
+    }
+  });
+
+  it('shows due dates in the profile time zone', async () => {
+    tasks[3] = task('notes', 'Literature notes', { due_at: '2026-12-15T12:00:00Z' });
+    const answer = get.getMockImplementation() as (path: string) => Promise<unknown>;
+    get.mockImplementation(async (path: string) =>
+      path === '/v1/profile' ? { timezone: 'Pacific/Auckland' } : answer(path),
+    );
+    try {
+      renderGoal();
+      // 12:00 UTC is 01:00 the next day in Auckland.
+      expect(await screen.findByText('16 Dec')).toBeInTheDocument();
+    } finally {
+      tasks[3] = task('notes', 'Literature notes');
+    }
   });
 
   it('explains a dependency loop instead of saving it', async () => {

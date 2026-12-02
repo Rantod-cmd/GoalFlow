@@ -4,7 +4,7 @@ import { Field, fieldError, FormStatus, WeekdayPicker } from '../../components/f
 import { Button } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, type FieldError } from '../../lib/api.ts';
 import { focusHeading } from '../../lib/focus.ts';
-import { formatDay } from '../../lib/time.ts';
+import { formatDay, localDate } from '../../lib/time.ts';
 import { strings } from '../../strings.ts';
 
 const s = strings.settings;
@@ -177,9 +177,10 @@ export function AvailabilitySection() {
   );
 }
 
-// One-off changes to single dates: days off, extra work time, busy blocks.
-export function ExceptionsSection() {
-  const today = new Intl.DateTimeFormat('en-CA').format(new Date());
+// One-off changes to single dates: days off, extra work time, busy blocks. "Today" is the date in
+// the profile time zone.
+export function ExceptionsSection({ timeZone }: { timeZone: string }) {
+  const today = localDate(Date.now(), timeZone);
   const [items, setItems] = useState<Exception[] | null>(null);
   const [date, setDate] = useState(today);
   const [kind, setKind] = useState('day_off');

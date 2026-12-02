@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { FormStatus } from '../components/form.tsx';
 import { Button, RetryButton, StateMessage } from '../components/ui.tsx';
 import { api, ApiError, errorMessage } from '../lib/api.ts';
+import { useAutoReschedule } from '../lib/autoReschedule.ts';
 import { addDays, formatDay, formatDayShort, formatMinutes, formatTime, localDate } from '../lib/time.ts';
 import type { ScheduleItem } from '../lib/types.ts';
 import { strings } from '../strings.ts';
@@ -50,8 +51,9 @@ export function SchedulePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [calendarBusy, setCalendarBusy] = useState<BusyEvent[]>([]);
+  const [loadedFrom, setLoadedFrom] = useState<string | null>(null);
 
-  const today = timeZone ? localDate(Date.now(), timeZone) : null;
+  const today = timeZone ? localDate(now, timeZone) : null;
   const days = today ? Array.from({ length: DAYS }, (_, i) => addDays(today, i)) : [];
 
   const loadCurrent = useCallback(async (zone: string) => {
@@ -60,6 +62,7 @@ export function SchedulePage() {
       `/v1/schedules?from=${from}&to=${addDays(from, DAYS - 1)}`,
     );
     setCurrent(result.items);
+    setLoadedFrom(from);
     // Busy times from the user's calendars are extra information; the page works without them.
     try {
       const busy = await api.get<{ items: BusyEvent[] }>(
@@ -89,6 +92,15 @@ export function SchedulePage() {
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(id);
   }, [load]);
+
+  useAutoReschedule(load);
+
+  // Left open past midnight: load the new 7 days and move the selected day off a past date.
+  useEffect(() => {
+    if (!timeZone || !today || !loadedFrom || today === loadedFrom) return;
+    setSelectedDay((day) => (day && day >= today ? day : today));
+    void loadCurrent(timeZone).catch((e) => setError(errorMessage(e)));
+  }, [timeZone, today, loadedFrom, loadCurrent]);
 
   async function generate(mode: 'new' | 'reschedule') {
     if (!today) return;

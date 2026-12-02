@@ -480,6 +480,7 @@ export async function fakeRequest(method: string, path: string, body?: unknown):
   }
 
   if (route === '/v1/schedules' && method === 'GET') return { items: state.schedule };
+  if (route === '/v1/schedules/auto-reschedule') return { applied: false, reason: 'not_authorized' };
   if (route === '/v1/schedules/generate') {
     state.proposal = proposalItems();
     return {

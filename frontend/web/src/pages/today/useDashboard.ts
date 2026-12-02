@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../../lib/api.ts';
+import { useAutoReschedule } from '../../lib/autoReschedule.ts';
 import type { Dashboard } from '../../lib/types.ts';
 import { strings } from '../../strings.ts';
 
@@ -36,6 +37,8 @@ export function useDashboard() {
       window.removeEventListener('focus', onFocus);
     };
   }, [load]);
+
+  useAutoReschedule(load);
 
   return { data, error, loading, reload: load };
 }

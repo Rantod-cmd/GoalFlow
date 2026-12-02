@@ -10,7 +10,8 @@ import { api, ApiError, errorMessage, type FieldError } from '../../lib/api.ts';
 import { useAnnounce } from '../../lib/announce.ts';
 import { usePace } from '../../lib/pace.ts';
 import { progressText } from '../../lib/progress.ts';
-import { formatDay } from '../../lib/time.ts';
+import { useProfileTimeZone } from '../../lib/profile.ts';
+import { formatDay, zonedInstant } from '../../lib/time.ts';
 import { strings } from '../../strings.ts';
 import { ProgressSuggestions } from './ProgressSuggestions.tsx';
 import { TaskOutline } from './TaskOutline.tsx';
@@ -26,6 +27,7 @@ export function GoalDetail({ goal, onChanged, onDeleted }: Props) {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const timeZone = useProfileTimeZone();
 
   const load = useCallback(async () => {
     try {
@@ -121,11 +123,12 @@ export function GoalDetail({ goal, onChanged, onDeleted }: Props) {
             goalId={goal.id}
             tasks={tasks}
             milestones={milestones}
-            onChanged={() => void load()}
+            timeZone={timeZone}
+            onChanged={load}
             onError={setError}
           />
         )}
-        <AddTask goalId={goal.id} milestones={milestones} onAdded={load} />
+        <AddTask goalId={goal.id} milestones={milestones} timeZone={timeZone} onAdded={load} />
         <AddMilestone goalId={goal.id} onAdded={load} />
         <SuggestTasks goalId={goal.id} />
       </section>
@@ -243,10 +246,12 @@ function AddMilestone({ goalId, onAdded }: { goalId: string; onAdded: () => void
 function AddTask({
   goalId,
   milestones,
+  timeZone,
   onAdded,
 }: {
   goalId: string;
   milestones: Milestone[];
+  timeZone: string;
   onAdded: () => void;
 }) {
   const [milestoneId, setMilestoneId] = useState('');
@@ -272,8 +277,8 @@ function AddTask({
         title: title.trim(),
         estimated_minutes: estimate ? Number(estimate) : null,
         priority: Number(priority),
-        // A due date means "by the end of that day" on the computer's clock.
-        due_at: due ? new Date(`${due}T23:59:00`).toISOString() : null,
+        // A due date means "by the end of that day" in the profile time zone.
+        due_at: due ? zonedInstant(due, '23:59', timeZone) : null,
       });
       setTitle('');
       onAdded();

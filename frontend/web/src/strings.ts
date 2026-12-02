@@ -223,6 +223,8 @@ export const strings = {
     rejectAll: 'Reject all',
     accepted: 'Added to the goal.',
     rejected: 'Rejected. Nothing was added.',
+    dismiss: 'Dismiss',
+    dismissed: 'Dismissed. Nothing was added.',
     reviewed: {
       accepted: 'Accepted',
       partially_accepted: 'Partly accepted',

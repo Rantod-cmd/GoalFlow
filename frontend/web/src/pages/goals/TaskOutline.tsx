@@ -13,13 +13,13 @@ import type { Milestone, Task } from './types.ts';
 
 const g = strings.goals;
 const OPEN = ['todo', 'in_progress'];
-const LOCAL_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 type Props = {
   goalId: string;
   tasks: Task[];
   milestones: Milestone[];
-  onChanged: () => void;
+  timeZone: string;
+  onChanged: () => void | Promise<void>;
   onError: (message: string) => void;
 };
 
@@ -28,7 +28,7 @@ const byOpenFirst = (a: Task, b: Task) => Number(!OPEN.includes(a.status)) - Num
 // The goal's work as an outline: each milestone with its tasks, subtasks indented under their
 // task, and "After: …" lines for dependencies. A task's details (milestone, what it waits for,
 // subtasks) open in place under its row.
-export function TaskOutline({ goalId, tasks, milestones, onChanged, onError }: Props) {
+export function TaskOutline({ goalId, tasks, milestones, timeZone, onChanged, onError }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const topLevel = tasks.filter((t) => !t.parent_task_id);
   const subtasksOf = (id: string) => tasks.filter((t) => t.parent_task_id === id);
@@ -40,7 +40,7 @@ export function TaskOutline({ goalId, tasks, milestones, onChanged, onError }: P
     } catch (e) {
       onError(errorMessage(e));
     }
-    onChanged();
+    await onChanged();
   }
 
   const setDone = (task: Task, done: boolean) =>
@@ -78,6 +78,7 @@ export function TaskOutline({ goalId, tasks, milestones, onChanged, onError }: P
                   <li key={task.id} className="outline-item">
                     <TaskLine
                       task={task}
+                      timeZone={timeZone}
                       onToggle={(done) => void setDone(task, done)}
                       onDelete={() => void remove(task)}
                       expanded={expanded}
@@ -90,6 +91,7 @@ export function TaskOutline({ goalId, tasks, milestones, onChanged, onError }: P
                           <li key={sub.id}>
                             <TaskLine
                               task={sub}
+                              timeZone={timeZone}
                               onToggle={(done) => void setDone(sub, done)}
                               onDelete={() => void remove(sub)}
                             />
@@ -177,6 +179,7 @@ function MilestoneHeader({
 
 function TaskLine({
   task,
+  timeZone,
   onToggle,
   onDelete,
   expanded,
@@ -184,6 +187,7 @@ function TaskLine({
   after,
 }: {
   task: Task;
+  timeZone: string;
   onToggle: (done: boolean) => void;
   onDelete: () => void;
   expanded?: boolean;
@@ -225,7 +229,7 @@ function TaskLine({
       <span className="muted">
         {task.estimated_minutes ? formatMinutes(task.estimated_minutes) : g.noEstimate}
       </span>
-      <span className="muted">{task.due_at ? formatShortDate(task.due_at, LOCAL_ZONE) : ''}</span>
+      <span className="muted">{task.due_at ? formatShortDate(task.due_at, timeZone) : ''}</span>
       <button
         type="button"
         className="icon-btn"
@@ -256,11 +260,17 @@ function TaskDetails({
   run: (action: () => Promise<unknown>) => Promise<void>;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const candidates = tasks.filter((t) => t.id !== task.id);
+  const candidateIds = new Set(candidates.map((t) => t.id));
 
+  // The boxes stay disabled until the reload brings the saved list, so quick ticks do not
+  // overwrite each other. Ids that are not candidates (deleted tasks in older data) are dropped.
   async function setWaitsFor(id: string, waits: boolean) {
     setError(null);
-    const next = waits ? [...task.depends_on, id] : task.depends_on.filter((d) => d !== id);
+    setSaving(true);
+    const kept = task.depends_on.filter((d) => d !== id && candidateIds.has(d));
+    const next = waits ? [...kept, id] : kept;
     try {
       await api.put(`/v1/tasks/${task.id}/dependencies`, { depends_on: next });
     } catch (e) {
@@ -268,6 +278,7 @@ function TaskDetails({
       setError(loop ? g.loop : errorMessage(e));
     }
     await run(async () => {});
+    setSaving(false);
   }
 
   return (
@@ -306,6 +317,7 @@ function TaskDetails({
               key={other.id}
               label={other.title}
               checked={task.depends_on.includes(other.id)}
+              disabled={saving}
               onChange={(checked) => void setWaitsFor(other.id, checked)}
             />
           ))

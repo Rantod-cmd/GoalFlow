@@ -107,6 +107,16 @@ describe('Review', () => {
     expect(screen.queryByRole('button', { name: /add/i })).not.toBeInTheDocument();
   });
 
+  it('lets the user dismiss a suggestion that went out of date', async () => {
+    answerGets('stale');
+    renderReview();
+    expect(await screen.findByText(/out of date/i)).toBeInTheDocument();
+    post.mockResolvedValue({});
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(post).toHaveBeenCalledWith('/v1/ai/results/r1/reject');
+    expect(await screen.findByText('Dismissed. Nothing was added.')).toBeInTheDocument();
+  });
+
   it('can keep tasks with estimates adjusted to the learned pace', async () => {
     get.mockImplementation(async (path: string) => {
       if (path.startsWith('/v1/learning/suggestion'))

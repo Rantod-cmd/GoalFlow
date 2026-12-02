@@ -78,7 +78,7 @@ describe('Today', () => {
     });
 
     expect(screen.getByText(/focus block done/i)).toBeInTheDocument();
-    expect(post).toHaveBeenCalledWith('/v1/timers/stop');
+    expect(post).toHaveBeenCalledWith('/v1/timers/stop', { max_minutes: 50 });
     expect(screen.getByRole('button', { name: /start 10-minute break/i })).toBeInTheDocument();
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
   });
@@ -108,6 +108,18 @@ describe('Today', () => {
     });
     expect(screen.getByText(/break over/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start focus/i })).toBeInTheDocument();
+  });
+
+  it('keeps the clock moving while no timer runs', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-02T11:59:50Z'));
+    const data = { ...previewDashboard(), timezone: 'UTC' };
+    renderToday(data);
+    expect(screen.getByRole('heading', { name: 'Good morning' })).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(31_000);
+    });
+    expect(screen.getByRole('heading', { name: 'Good afternoon' })).toBeInTheDocument();
   });
 
   it('shows a clear message when starting fails offline', async () => {

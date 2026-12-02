@@ -147,6 +147,28 @@ describe('Goals', () => {
     expect(post).toHaveBeenCalledWith('/v1/tasks', expect.objectContaining({ estimated_minutes: 65 }));
   });
 
+  it('saves a due date as the end of that day in the profile time zone', async () => {
+    get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/v1/goals?')) return { items: [thesis] };
+      if (path === '/v1/goals/g1/progress')
+        return { method: 'task', done: 0, target: 0, unit: 'tasks', percent: null };
+      if (path === '/v1/goals/g1/milestones') return { items: [] };
+      if (path.startsWith('/v1/tasks?goal_id=g1')) return { items: [] };
+      if (path === '/v1/profile') return { timezone: 'Asia/Bangkok' };
+      throw new Error(path);
+    });
+    post.mockResolvedValue({});
+    renderAt('/goals/g1');
+    await userEvent.type(await screen.findByLabelText('Task'), 'Write intro');
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/profile'));
+    await userEvent.type(screen.getByLabelText(/^Due/), '2026-12-15');
+    await userEvent.click(screen.getByRole('button', { name: 'Add task' }));
+    expect(post).toHaveBeenCalledWith(
+      '/v1/tasks',
+      expect.objectContaining({ due_at: '2026-12-15T16:59:00.000Z' }),
+    );
+  });
+
   it('shows no pace suggestion when learning has nothing to offer', async () => {
     get.mockImplementation(async (path: string) => {
       if (path.startsWith('/v1/goals?')) return { items: [thesis] };

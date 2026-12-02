@@ -173,7 +173,7 @@ function ResultReview({ resultId, onDone }: { resultId: string; onDone: () => vo
           : { selected_refs: selected };
         await api.post(`/v1/ai/results/${resultId}/accept`, body);
       } else await api.post(`/v1/ai/results/${resultId}/reject`);
-      setNotice(accept ? r.accepted : r.rejected);
+      setNotice(accept ? r.accepted : result?.review_status === 'stale' ? r.dismissed : r.rejected);
       await load();
       onDone();
     } catch (e) {
@@ -264,7 +264,16 @@ function ResultReview({ resultId, onDone }: { resultId: string; onDone: () => vo
           </Button>
         </div>
       ) : (
-        <p className="muted">{r.reviewed[result.review_status] ?? result.review_status}</p>
+        <>
+          <p className="muted">{r.reviewed[result.review_status] ?? result.review_status}</p>
+          {result.review_status === 'stale' && (
+            <div className="actions-inline">
+              <Button variant="quiet" onClick={() => void decide(false)} disabled={busy}>
+                {r.dismiss}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

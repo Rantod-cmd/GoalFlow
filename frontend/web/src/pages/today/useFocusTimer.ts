@@ -68,24 +68,30 @@ export function useFocusTimer({ timer, focusMinutes, breakMinutes, onChanged }: 
     }
   }, [timer, focusMinutes]);
 
-  const stopOnServer = useCallback(async () => {
-    try {
-      await api.post('/v1/timers/stop');
-    } catch (e) {
-      // Already stopped elsewhere is fine; anything else is shown.
-      if (!(e instanceof ApiError && (e.status === 404 || e.status === 409))) {
-        setError(
-          e instanceof ApiError && e.code === 'network' ? strings.errors.network : strings.errors.server,
-        );
+  // Stops the running focus block. maxMinutes caps the recorded time when the countdown ran out,
+  // so a block stopped late (app closed or asleep) does not count extra time.
+  const stopOnServer = useCallback(
+    async (maxMinutes?: number) => {
+      try {
+        await api.post('/v1/timers/stop', maxMinutes ? { max_minutes: maxMinutes } : {});
+      } catch (e) {
+        // Already stopped elsewhere is fine; anything else is shown.
+        if (!(e instanceof ApiError && (e.status === 404 || e.status === 409))) {
+          setError(
+            e instanceof ApiError && e.code === 'network' ? strings.errors.network : strings.errors.server,
+          );
+        }
       }
-    }
-    onChanged();
-  }, [onChanged]);
+      onChanged();
+    },
+    [onChanged],
+  );
 
-  // One clock for every countdown; also notices when a timer ends.
+  // One clock for every countdown; also notices when a timer ends. Without a running timer it
+  // still ticks every 30 s so the timeline and greeting keep up with the time.
   useEffect(() => {
-    if (phase.kind !== 'focus' && phase.kind !== 'break') return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const running = phase.kind === 'focus' || phase.kind === 'break';
+    const id = window.setInterval(() => setNow(Date.now()), running ? 1000 : 30_000);
     return () => window.clearInterval(id);
   }, [phase.kind]);
 
@@ -93,14 +99,14 @@ export function useFocusTimer({ timer, focusMinutes, breakMinutes, onChanged }: 
     if (phase.kind === 'focus' && now >= phase.endsAt) {
       setPhase({ kind: 'focus_done' });
       notify(strings.today.notifyFocusDone, strings.today.notifyFocusDoneBody);
-      void stopOnServer();
+      void stopOnServer(focusMinutes);
     }
     if (phase.kind === 'break' && now >= phase.endsAt) {
       saveBreak(null);
       setPhase({ kind: 'break_done' });
       notify(strings.today.notifyBreakDone, strings.today.notifyBreakDoneBody);
     }
-  }, [now, phase, stopOnServer]);
+  }, [now, phase, stopOnServer, focusMinutes]);
 
   async function startFocus(taskId: string | null) {
     askNotificationPermission();

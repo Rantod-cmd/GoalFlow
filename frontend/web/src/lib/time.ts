@@ -82,3 +82,27 @@ export function formatDateShort(date: string): string {
     new Date(`${date}T00:00:00Z`),
   );
 }
+
+// Minutes the time zone is ahead of UTC at an instant (420 for Asia/Bangkok).
+function zoneOffsetMinutes(instant: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(instant));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const wall = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
+  return Math.round((wall - instant) / 60_000);
+}
+
+// The ISO instant of a wall-clock time ("2026-12-15", "23:59") in the given time zone.
+export function zonedInstant(date: string, time: string, timeZone: string): string {
+  const wall = Date.parse(`${date}T${time}:00Z`);
+  const guess = wall - zoneOffsetMinutes(wall, timeZone) * 60_000;
+  // Check again at the guess, in case a daylight-saving change lies between the two.
+  return new Date(wall - zoneOffsetMinutes(guess, timeZone) * 60_000).toISOString();
+}

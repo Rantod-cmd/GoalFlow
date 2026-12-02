@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -93,6 +93,23 @@ describe('Schedule', () => {
     await userEvent.click(await screen.findByRole('button', { name: /accept plan/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/changed since this plan was made/i);
     expect(screen.queryByRole('button', { name: /accept plan/i })).not.toBeInTheDocument();
+  });
+
+  it('loads the new 7 days when the page stays open past midnight', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      // 23:59:30 in Bangkok.
+      vi.setSystemTime(new Date('2026-12-02T16:59:30Z'));
+      answerGets([]);
+      renderSchedule();
+      await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/schedules?from=2026-12-02&to=2026-12-08'));
+      await act(async () => {
+        vi.advanceTimersByTime(61_000);
+      });
+      await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/schedules?from=2026-12-03&to=2026-12-09'));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('locks a planned block with its version', async () => {

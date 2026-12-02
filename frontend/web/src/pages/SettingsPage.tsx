@@ -59,7 +59,8 @@ function useVisibleSection(ids: string[]) {
 // Settings: appearance, work rhythm, availability, one-off changes, learning, automatic
 // rescheduling. Everything after the rhythm needs a saved profile first.
 export function SettingsPage() {
-  const [profileReady, setProfileReady] = useState(false);
+  const [timeZone, setTimeZone] = useState<string | null>(null);
+  const profileReady = timeZone !== null;
   const sections = SECTIONS.filter((section) => profileReady || !section.needsProfile);
   const [visible, setVisible] = useVisibleSection(sections.map((section) => section.id));
 
@@ -87,11 +88,11 @@ export function SettingsPage() {
         </div>
         <div className="settings-content">
           <AppearanceSection />
-          <ProfileSection onSaved={() => setProfileReady(true)} />
-          {profileReady && (
+          <ProfileSection onSaved={(profile) => setTimeZone(profile.timezone)} />
+          {timeZone !== null && (
             <>
               <AvailabilitySection />
-              <ExceptionsSection />
+              <ExceptionsSection key={timeZone} timeZone={timeZone} />
               <CalendarSection />
               <LearningSection profileReady={profileReady} />
               <AutomationSection />
